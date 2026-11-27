@@ -735,7 +735,7 @@ function update()
 		end
 
 		if p.show_DW_Stuff and DW then
-			view.dw = {value = Gear_info['Dual Wield'], need = DW_needed + manual_dw_needed}
+			view.dw = {gear = Gear_info['Dual Wield'], needed = DW_needed + manual_dw_needed, traits = determine_DW()}
 		end
 
 		if p.show_MA_Stuff and MA then

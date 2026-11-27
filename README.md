@@ -26,7 +26,7 @@ GearInfo  WAR/SAM   GS
    Magic    30.0%
    JA       0.0%
 TP       76/hit  ·  13.2 hits
-DW       11  ·  need 4
+DW       Gear 7 / 11  ·  need 4  ·  Traits 25
 Damage Taken
    DT       -38%
    PDT      -50%
@@ -41,7 +41,8 @@ Acc      1320 / 1290
 | **Haste bar** | Total haste toward the 80% cap: gold while under, green when capped |
 | **Gear / Magic / JA** | The haste parts, listed under the bar. Green at cap, red when over cap (wasted) |
 | **TP / Ranged** | TP per hit and hits to 1000 TP (and hits after a weapon skill if you saved one with `//gi save wstp`) |
-| **DW / MA** | Your Dual Wield or Martial Arts, and how much more you need: gold **need**, green **capped**, red **over** |
+| **DW** | Dual Wield from gear against the gear DW you need after traits (gold while short, green when met, red when over), plus your trait DW from job / subjob / BLU spells |
+| **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
 

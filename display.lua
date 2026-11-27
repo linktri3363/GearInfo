@@ -238,7 +238,14 @@ function Display:render(view)
     end
 
     if show.dw and view.dw then
-        row('DW', cs(COL.text, view.dw.value) .. SEP .. need_cs(view.dw.need))
+        -- needed = gear DW required after traits (what GearSwap receives)
+        local d = view.dw
+        local short = math.max(0, d.needed) - d.gear
+        local rgb = short > 0 and COL.warn or short == 0 and COL.good or COL.bad
+        local v = cs(COL.dim, 'Gear ') .. cs(rgb, d.gear) .. cs(COL.dim, ' / ') .. cs(COL.text, math.max(0, d.needed))
+        if short > 0 then v = v .. SEP .. cs(COL.warn, 'need ' .. short)
+        elseif short < 0 then v = v .. SEP .. cs(COL.bad, 'over ' .. -short) end
+        row('DW', v .. SEP .. cs(COL.dim, 'Traits ') .. cs(COL.text, d.traits))
     end
 
     if show.ma and view.ma then
@@ -301,7 +308,7 @@ function Display:demo()
         job = 'WAR/SAM', update_gs = true,
         haste = {gear = 256, magic = 307, ja = 0, total = 563},
         tp = {melee = 76, range = 0, wstp = 0},
-        dw = {value = 11, need = 0}, ma = {value = 0, need = 0}, stp = 30,
+        dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0}, stp = 30,
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
         eva = 1100, def = 1350,
