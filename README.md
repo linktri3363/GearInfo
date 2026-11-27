@@ -22,10 +22,16 @@ The display uses the same look as EnemyBar2 and SkillchainsPlus: bold stroked te
 ```
 GearInfo  WAR/SAM   GS
 [■■■■■■■■■■■■■■■■■■□□□□□□]  Haste  55.0% / 80%
-Haste    Gear 25.0%  ·  Magic 30.0%  ·  JA 0.0%
+   Gear     25.0%
+   Magic    30.0%
+   JA       0.0%
 TP       76/hit  ·  13.2 hits
 DW       11  ·  need 4
-DT       DT -38%  ·  PDT -50%  ·  MDT -38%  ·  BDT -38%
+Damage Taken
+   DT       -38%
+   PDT      -50%
+   MDT      -38%
+   BDT      -38%
 Acc      1320 / 1290
 ```
 
@@ -33,10 +39,10 @@ Acc      1320 / 1290
 |---|---|
 | **Header** | Your job, and **GS** in green when GearSwap updates are on (**GS off** in red when they're off) |
 | **Haste bar** | Total haste toward the 80% cap: gold while under, green when capped |
-| **Haste** | Gear, magic and job ability haste. Green at cap, red when over cap (wasted) |
+| **Gear / Magic / JA** | The haste parts, listed under the bar. Green at cap, red when over cap (wasted) |
 | **TP / Ranged** | TP per hit and hits to 1000 TP (and hits after a weapon skill if you saved one with `//gi save wstp`) |
 | **DW / MA** | Your Dual Wield or Martial Arts, and how much more you need: gold **need**, green **capped**, red **over** |
-| **DT** | DT, PDT, MDT and BDT. Green at cap, red over cap |
+| **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
 
 ### Display commands

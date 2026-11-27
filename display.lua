@@ -39,6 +39,7 @@ local SEC = {
     MA      = {250, 156, 247},
     STP     = {255, 170, 80},
     DT      = {190, 140, 255},
+    ['Damage Taken'] = {190, 140, 255},
     Acc     = {255, 235, 150},
     Att     = {255, 235, 150},
     Defense = {255, 235, 150},
@@ -51,6 +52,7 @@ Display.cs = cs
 Display.COL = COL
 
 local SEP = cs(COL.dim, '  ·  ')
+local INDENT = '   '
 
 -- ---------------------------------------------------------------------------
 -- Construction
@@ -122,11 +124,11 @@ local function haste_cs(v, cap)
 end
 
 -- Damage taken: value is negative (e.g. -50). cap is the most negative allowed.
-local function dt_cs(name, v, cap)
+local function dt_cs(v, cap)
     local shown = v == 0 and '0%' or ('%d%%'):format(v)
     local rgb = COL.text
     if v < cap then rgb = COL.bad elseif v <= cap + 0.5 then rgb = COL.good end
-    return cs(COL.dim, name .. ' ') .. cs(rgb, shown)
+    return cs(rgb, shown)
 end
 
 -- "need 11" / "capped" / "over 4" for DW and MA
@@ -202,14 +204,17 @@ function Display:render(view)
         L[#L + 1] = cs(SEC[section] or COL.header, section)
         V[#V + 1] = value
     end
+    -- Indented sub-row under the section above it
+    local function sub(section, name, value)
+        L[#L + 1] = cs(SEC[section] or COL.header, INDENT .. name)
+        V[#V + 1] = value
+    end
 
     if show.haste and view.haste then
         local h = view.haste
-        row('Haste', table.concat({
-            cs(COL.dim, 'Gear ') .. haste_cs(h.gear, 256),
-            cs(COL.dim, 'Magic ') .. haste_cs(h.magic, 448),
-            cs(COL.dim, 'JA ') .. haste_cs(h.ja, 256),
-        }, SEP))
+        sub('Haste', 'Gear', haste_cs(h.gear, 256))
+        sub('Haste', 'Magic', haste_cs(h.magic, 448))
+        sub('Haste', 'JA', haste_cs(h.ja, 256))
     end
 
     if show.tp and view.tp then
@@ -242,12 +247,11 @@ function Display:render(view)
 
     if show.dt and view.dt then
         local d = view.dt
-        row('DT', table.concat({
-            dt_cs('DT', d.dt, -50),
-            dt_cs('PDT', d.pdt, d.pdt_cap),
-            dt_cs('MDT', d.mdt, d.mdt_cap),
-            dt_cs('BDT', d.bdt, -50),
-        }, SEP))
+        row('Damage Taken', '')
+        sub('DT', 'DT', dt_cs(d.dt, -50))
+        sub('DT', 'PDT', dt_cs(d.pdt, d.pdt_cap))
+        sub('DT', 'MDT', dt_cs(d.mdt, d.mdt_cap))
+        sub('DT', 'BDT', dt_cs(d.bdt, -50))
     end
 
     if show.acc and view.acc then
