@@ -113,9 +113,12 @@ defaults.Geos = {}
 defaults.Geos['Sylvie'] = 0
 defaults.display = {}
 defaults.display.pos = {}
-defaults.display.pos.x = 0
-defaults.display.pos.y = 0
-defaults.image_folder_name = "default"
+defaults.display.pos.x = 300
+defaults.display.pos.y = 300
+defaults.style = {}
+defaults.style.font = 'Arial'
+defaults.style.font_size = 10
+defaults.style.bar_width = 260
 
 defaults.Bards["joachim"] = {
 	['gjallarhorn'] = false,
@@ -200,8 +203,6 @@ default_bard_settings = {
 	},
 }
 
-sections = {}
-sections.block= {}
 
 
 

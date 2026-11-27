@@ -39,7 +39,7 @@ require 'Calculator'
 require 'Action_Processing'
 require 'Buff_Processing'
 require 'Packet_parsing'
-require 'Image_processing'
+Display = require('display')
 
 windower.register_event('load', function()
 	if windower.ffxi.get_player() then
@@ -71,6 +71,7 @@ windower.register_event('load', function()
 end)
 
 windower.register_event('logout', function()
+	Display:hide()
 	
 	player = {}
 	player.equipment = T{}
@@ -96,8 +97,7 @@ function options_load()
 	
 		settings = config.load('data\\'..windower.ffxi.get_player().name..'_settings.xml',defaults)
 		settings:save('all')
-		sections.background = ImageBlock.New(0,'background','')
-		--sections.logo = ImageBlock.New(1,'logo','')
+		Display:init(settings)
 		player = windower.ffxi.get_player()
 		update_party()
 		local this_file = files.new('data\\'..player.name..'_data.lua',true)
@@ -366,49 +366,23 @@ windower.register_event('addon command', function(command, ...)
 				log('All display settings set to true to shall all the display.')
 			end
 			settings:save('all')
-		elseif command:lower() == 'theme' then
-			if sub == '' then
-				error('Usage: //gi theme <folder name>')
-			elseif windower.dir_exists(windower.addon_path..'textures/'..sub) then
-				if not files.exists('textures\\'..sub ..'\\blue.png') then
-					error('textures\\'..sub..' is missing blue.png.')
-				elseif not files.exists('textures\\'..sub ..'\\dark-blue.png') then
-					error('textures\\'..sub..' is missing dark-blue.png.')
-				elseif not files.exists('textures\\'..sub ..'\\green.png') then
-					error('textures\\'..sub..' is missing green.png.')
-				elseif not files.exists('textures\\'..sub ..'\\red.png') then
-					error('textures\\'..sub..' is missing red.png.')
-				elseif not files.exists('textures\\'..sub ..'\\grey.png') then
-					error('textures\\'..sub..' is missing grey.png.')
-				elseif not files.exists('textures\\'..sub ..'\\light-green.png') then
-					error('textures\\'..sub..' is missing light-green.png.')
-				elseif not files.exists('textures\\'..sub ..'\\orange.png') then
-					error('textures\\'..sub..' is missing orange.png.')
-				elseif not files.exists('textures\\'..sub ..'\\pink.png') then
-					error('textures\\'..sub..' is missing pink.png.')
-				elseif not files.exists('textures\\'..sub ..'\\purple.png') then
-					error('textures\\'..sub..' is missing purple.png.')
-				elseif not files.exists('textures\\'..sub ..'\\yellow.png') then
-					error('textures\\'..sub..' is missing yellow.png.')
-				elseif not files.exists('textures\\'..sub ..'\\logo.png') then
-					error('textures\\'..sub..' is missing logo.png.')
-				else
-				
-					settings.image_folder_name = sub
-					settings:save('all')
-					log('Image folder path changed to  --> textures/'..sub)
-					log('Refreshing display.')
-					
-					if sections.logo then sections.logo:delete() end
-					
-					for k, v in pairs(sections.block) do
-						sections.block[k]:delete()
-					end
-					
-				end
-			else
-				error('the folder '..sub..' does not exist.')
-			end
+		elseif command:lower() == 'move' then
+			set_moving(not moving)
+		elseif command:lower() == 'font' and args[1] then
+			settings.style.font = table.concat(args, ' ')
+			settings:save('all')
+			Display:init(settings)
+			log('Font set to ' .. settings.style.font .. '.')
+		elseif command:lower() == 'size' and tonumber(args[1]) then
+			settings.style.font_size = tonumber(args[1])
+			settings:save('all')
+			Display:init(settings)
+			log('Font size set to ' .. settings.style.font_size .. '.')
+		elseif command:lower() == 'width' and tonumber(args[1]) then
+			settings.style.bar_width = tonumber(args[1])
+			settings:save('all')
+			Display:init(settings)
+			log('Haste bar width set to ' .. settings.style.bar_width .. '.')
 		elseif command:lower() == 'test' then
 			
 			-- table.vprint(player['merits']['aggressive_aim'])
@@ -504,6 +478,8 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_yellow..	'eg. \/\/gi geo add bob 5' .. chat_white .. '  --  This will add bob to the list with Geomancy +5. eg "Duna"')
 			windower.add_to_chat(6, chat_l_blue..	'          delete \'name\'' .. chat_white .. '  --  Delete a GEO from the list.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dnc\'' .. chat_white .. '  --  Toggle if your party is getting Haste Samba from a main DNC or not.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi move\'' .. chat_white .. '  --  Toggle move mode: drag the display, then //gi move again to save.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi font <name>\' / \'size #\' / \'width #\'' .. chat_white .. '  --  Font, font size, haste bar width.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi hide\'' .. chat_white .. '  --  Hide all display (not a toggle).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi show\'' .. chat_white .. '  --  add subcommand.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'haste\'' .. chat_white .. '  --  Toggle hide Total haste.')
@@ -516,6 +492,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'              \'dw\'' .. chat_white .. '  --  Toggle hide DW Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'ma\'' .. chat_white .. '  --  Toggle hide MA Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'dt\'' .. chat_white .. '  --  Toggle hide DT Calculations.')
+			windower.add_to_chat(6, chat_l_blue..	'              \'logo\'' .. chat_white .. '  --  Toggle the header line.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'all\'' .. chat_white .. '  --  Toggle all display options on.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'cor\'' .. chat_white .. '  --  Toggle rollTracker chat display.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi help\'' .. chat_white .. '  --  This command or any mistakes will show this menu.')
@@ -716,408 +693,133 @@ end
 --table.vprint(windower.get_windower_settings())
 
 function update()
-	local inform = {}
-						
 	if windower.ffxi.get_info().logged_in == false then
 		return
-	else
-		
-		if manual_hide == true then
-			--text_box:hide()
-		else
-			-- if windower.ffxi.get_info().zone == 0 then
-				-- text_box:hide()
-			-- else
-				-- text_box:show()
-			-- end
-		end
-	
-		local white = '(220,220,220)'
-		local blue = '(150,150,235)'
-		local red = '(255,0,0)'
-		
-		----------------------------------------------------- Haste Stuff ------------------------------------------
-		local current_equip = check_equipped()
-		Gear_info = get_equip_stats(current_equip)
-		Total_haste = get_total_haste()
-		
-		if settings.player.show_logo == true then
-			if not sections.logo then sections.logo = ImageBlock.New(1,'logo','') end
-		else
-			if sections.logo then sections.logo:delete() end
-		end
-		
-		if settings.player.show_total_haste ==  true then
-			if not sections.block[1] then sections.block[1] = ImageBlock.New(2,'block','red', 'Gear.H', 00) end
-			if not sections.block[2] then sections.block[2] = ImageBlock.New(3,'block','red', 'Magic.H', 00) end
-			if not sections.block[3] then sections.block[3] = ImageBlock.New(4,'block','red', 'JA.H', 00) end
-			if not sections.block[4] then sections.block[4] = ImageBlock.New(5,'block','red', 'Total.H', 00) end
-			
-			windower.text.set_text(sections.block[1].text[2].name, (Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste))
-			if (Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste) > 256 then
-				windower.text.set_color(sections.block[1].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[1].text[2].name, 255, 255, 255, 255)
-			end
-			
-			windower.text.set_text(sections.block[2].text[2].name,  (Buffs_inform['ma_haste'] + manual_mhaste))
-			if (Buffs_inform['ma_haste'] + manual_mhaste) > 448 then
-				windower.text.set_color(sections.block[2].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[2].text[2].name, 255, 255, 255, 255)
-			end
-			
-			windower.text.set_text(sections.block[3].text[2].name,  (Buffs_inform['ja_haste'] + manual_jahaste))
-			if (Buffs_inform['ja_haste'] + manual_jahaste) > 256 then
-				windower.text.set_color(sections.block[3].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[3].text[2].name, 255, 255, 255, 255)
-			end
-			
-			windower.text.set_text(sections.block[4].text[2].name,  Total_haste)
-			if Total_haste > 820 then
-				windower.text.set_color(sections.block[4].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[4].text[2].name, 255, 255, 255, 255)
-			end
-		else
-			if sections.block[1] then sections.block[1]:delete() end
-			if sections.block[2] then sections.block[2]:delete() end
-			if sections.block[3] then sections.block[3]:delete() end
-			if sections.block[4] then sections.block[4]:delete() end
-		end
-		
-		-------------------------------------------------------------- DT stuff ---------------------------------------------------------------
-		
-		if settings.player.show_dt_Stuff == true then
-			if not sections.block[5]  then sections.block[5] = ImageBlock.New(6,'block','purple', 'DT', 00) end
-			if not sections.block[6]  then sections.block[6] = ImageBlock.New(7,'block','purple', 'PDT', 00) end
-			if not sections.block[7]  then sections.block[7] = ImageBlock.New(8,'block','purple', 'MDT', 00) end
-			if not sections.block[8]  then sections.block[8] = ImageBlock.New(9,'block','purple', 'BDT', 00) end
-			
-			local dt = (Gear_info['DT']*(-1))
-			if dt == -0 then dt = 0 end
-			windower.text.set_text(sections.block[5].text[2].name, dt)
-			if Gear_info['DT'] < (-51) then
-				windower.text.set_color(sections.block[5].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[5].text[2].name, 255, 255, 255, 255)
-			end
-			
-			if Gear_info['PDT2'] < 0 then
-				local combined_pdt = (Gear_info['PDT'] + Gear_info['DT'] + Gear_info['PDT2']) * (-1)
-				local cap = 0
-				if (-50 + Gear_info['PDT2']) < -87.6 then 
-					cap = -87.6 
-				else 
-					cap = (-50 + Gear_info['PDT2']) 
-				end
-				if combined_pdt == -0 then combined_pdt = 0 end
-				windower.text.set_text(sections.block[6].text[2].name, combined_pdt)
-				if (Gear_info['PDT'] + Gear_info['DT'] + Gear_info['PDT2']) < cap then
-					windower.text.set_color(sections.block[6].text[2].name, 255, 255, 0, 0)
-				else
-					windower.text.set_color(sections.block[6].text[2].name, 255, 255, 255, 255)
-				end
-			elseif Gear_info['PDT2'] == 0 then
-				local pdt = (Gear_info['PDT'] + Gear_info['DT'])*(-1)
-				if pdt == -0 then pdt = 0 end
-				windower.text.set_text(sections.block[6].text[2].name, pdt)
-				if (Gear_info['PDT']+ Gear_info['DT']) < -51 then
-					windower.text.set_color(sections.block[6].text[2].name, 255, 255, 0, 0)
-				else
-					windower.text.set_color(sections.block[6].text[2].name, 255, 255, 255, 255)
-				end
-			end
-			
-			if Gear_info['MDT2'] < 0 then
-				local combined_mdt = (Gear_info['MDT'] + Gear_info['DT'] + Gear_info['MDT2'])*(-1)
-				local cap = 0
-				if (-50 + Gear_info['MDT2']) < -87.6 then 
-					cap = -87.6 
-				else 
-					cap = (-50 + Gear_info['MDT2']) 
-				end
-				if combined_mdt == -0 then combined_mdt = 0 end
-				windower.text.set_text(sections.block[7].text[2].name, combined_mdt)
-				if (Gear_info['MDT'] + Gear_info['DT'] + Gear_info['MDT2']) < cap then
-					windower.text.set_color(sections.block[7].text[2].name, 255, 255, 0, 0)
-				else
-					windower.text.set_color(sections.block[7].text[2].name, 255, 255, 255, 255)
-				end
-			elseif Gear_info['MDT2'] == 0 then
-				local mdt = (Gear_info['MDT'] + Gear_info['DT'])*(-1)
-				if mdt == -0 then mdt = 0 end
-				windower.text.set_text(sections.block[7].text[2].name, mdt)
-				if (Gear_info['MDT']+ Gear_info['DT']) < -51 then
-					windower.text.set_color(sections.block[7].text[2].name, 255, 255, 0, 0)
-				else
-					windower.text.set_color(sections.block[7].text[2].name, 255, 255, 255, 255)
-				end
-			end
-			
-			local bdt = (Gear_info['BDT'] + Gear_info['DT'])*(-1)
-			if bdt == -0 then bdt = 0 end
-			windower.text.set_text(sections.block[8].text[2].name, bdt)
-			if (Gear_info['BDT'] + Gear_info['DT']) < -51 then
-				windower.text.set_color(sections.block[8].text[2].name, 255, 255, 0, 0)
-			else
-				windower.text.set_color(sections.block[8].text[2].name, 255, 255, 255, 255)
-			end
-			
-		else
-		
-			if sections.block[5] then sections.block[5]:delete() end
-			if sections.block[6] then sections.block[6]:delete() end
-			if sections.block[7] then sections.block[7]:delete() end
-			if sections.block[8] then sections.block[8]:delete() end
-			
-		end
-		
-		----------------------------------------------- TP calc Stuff ------------------------------------------
-		
-		if settings.player.show_tp_Stuff == true then 
-			Gear_TP = get_tp_per_hit()
-			if not sections.block[9] then sections.block[9] = ImageBlock.New(10,'block','yellow', 'TP/h', 00) end
-			if not sections.block[10]  then sections.block[10] = ImageBlock.New(11,'block','yellow', 'to WS', 00) end
-			windower.text.set_text(sections.block[9].text[2].name, Gear_TP.tp_per_hit_melee)
-			windower.text.set_text(sections.block[10].text[2].name, (math.ceil(10000/Gear_TP.tp_per_hit_melee)/10))
-			
-			if Gear_TP.tp_per_hit_range > 0 then
-				if not sections.block[16] then sections.block[16] = ImageBlock.New(17,'block','green', 'R.TP/h', 00) end
-				if not sections.block[17] then sections.block[17] = ImageBlock.New(18,'block','green', 'R.to WS', 00) end
-				windower.text.set_text(sections.block[16].text[2].name,  Gear_TP.tp_per_hit_range )
-				windower.text.set_text(sections.block[17].text[2].name,  (math.ceil(10000/Gear_TP.tp_per_hit_range)/10) )
-			else
-				if sections.block[16] then sections.block[16]:delete() end
-				if sections.block[17] then sections.block[17]:delete() end
-			end
-			
-			if WSTP > 0 then
-				if not sections.block[11] then sections.block[11] = ImageBlock.New(12,'block','yellow', 'aft WS', 00) end
-				windower.text.set_text(sections.block[10].text[1].name, 'for WS' )
-				windower.text.set_text(sections.block[10].text[2].name, WSTP)
-				windower.text.set_text(sections.block[11].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_melee)/10) )
-				if Gear_TP.tp_per_hit_range > 0 then
-					if not sections.block[18] then sections.block[18] = ImageBlock.New(19,'block','green', 'R.Aft WS', 00) end
-					windower.text.set_text(sections.block[17].text[1].name, 'R.for WS' )
-					windower.text.set_text(sections.block[17].text[2].name, WSTP)
-					windower.text.set_text(sections.block[18].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_range)/10) )
-				end
-			else
-				windower.text.set_text(sections.block[10].text[1].name, 'to WS' )
-				if sections.block[17] then windower.text.set_text(sections.block[17].text[1].name, 'R.to WS' ) end
-				if sections.block[11] then sections.block[11]:delete() end
-				if sections.block[18] then sections.block[18]:delete() end
-			end
-		else
-			if sections.block[9] then sections.block[9]:delete() end
-			if sections.block[10] then sections.block[10]:delete() end
-			if sections.block[11] then sections.block[11]:delete() end
-			if sections.block[16] then sections.block[16]:delete() end
-			if sections.block[17] then sections.block[17]:delete() end
-			if sections.block[18] then sections.block[18]:delete() end
-		end
-		
-		----------------------------------------------------- ACC Stuff ------------------------------------------
-		
-		if settings.player.show_acc_Stuff == true then
-			local Total_acc = get_player_acc(Gear_info)
-			if Total_acc.sub > 0 then
-				if not sections.block[12] then
-					sections.block[12] = ImageBlock.New(13,'block','yellow', 'Acc.1', 00)
-				end
-				if not sections.block[13] then
-					sections.block[13] = ImageBlock.New(14,'block','yellow', 'Acc.2', 00)
-				end
-				windower.text.set_text(sections.block[12].text[2].name, Total_acc.main)
-				windower.text.set_text(sections.block[13].text[2].name, Total_acc.sub)
-			else
-				if not sections.block[12] then
-					sections.block[12] = ImageBlock.New(13,'block','yellow', 'Acc.', 00)
-				end
-				windower.text.set_text(sections.block[12].text[2].name, Total_acc.main)
-				if sections.block[13] then sections.block[13]:delete() end
-			end
-			if Total_acc.range > 0 then
-				if not sections.block[19] then
-					sections.block[19] = ImageBlock.New(20,'block','green', 'R.Acc.', 00)
-				end
-				windower.text.set_text(sections.block[19].text[2].name, Total_acc.range)
-			elseif Total_acc.range == 0 and Total_acc.ammo > 0 then
-				if not sections.block[19] then
-					sections.block[19] = ImageBlock.New(20,'block','green', 'R.Acc.', 00)
-				end
-				windower.text.set_text(sections.block[19].text[2].name, Total_acc.ammo)
-			else
-				if sections.block[19] then sections.block[19]:delete() end
-			end
-		else
-			if sections.block[12] then sections.block[12]:delete() end
-			if sections.block[13] then sections.block[13]:delete() end
-			if sections.block[19] then sections.block[19]:delete() end
-		end
-		
-		----------------------------------------------------- ATT Stuff ------------------------------------------
-		
-		if settings.player.show_att_Stuff == true then
-			local Total_att = get_player_att(Gear_info)
-			if Total_att.sub > 0 then
-				if not sections.block[14] then
-					sections.block[14] = ImageBlock.New(15,'block','yellow', 'Att.1', 00)
-				end
-				if not sections.block[15] then
-					sections.block[15] = ImageBlock.New(16,'block','yellow', 'Att.2', 00)
-				end
-				windower.text.set_text(sections.block[14].text[2].name, Total_att.main)
-				windower.text.set_text(sections.block[15].text[2].name, Total_att.sub)
-			else
-				if not sections.block[14] then
-					sections.block[14] = ImageBlock.New(15,'block','yellow', 'Att.', 00)
-				end
-				windower.text.set_text(sections.block[14].text[2].name, Total_att.main)
-				if sections.block[15] then sections.block[15]:delete() end
-			end
-			if Total_att.range > 0 then
-				if not sections.block[21] then
-					sections.block[21] = ImageBlock.New(22,'block','green', 'R.Att.', 00)
-				end
-				windower.text.set_text(sections.block[21].text[2].name, Total_att.range)
-			elseif Total_att.range == 0 and Total_att.ammo > 0 then
-				if not sections.block[21] then
-					sections.block[21] = ImageBlock.New(22,'block','green', 'R.Att.', 00)
-				end
-				windower.text.set_text(sections.block[21].text[2].name, Total_att.ammo)
-			else
-				if sections.block[21] then sections.block[21]:delete() end
-			end
-		else
-			if sections.block[14] then sections.block[14]:delete() end
-			if sections.block[15] then sections.block[15]:delete() end
-			if sections.block[21] then sections.block[21]:delete() end
-		end
-		
-		------------------------------------------- Evasion ------------------------------------------------------
-		
-		local Total_eva = get_player_evasion(Gear_info)
-		if settings.player.show_Evasion == true then
-			if not sections.block[22] then sections.block[22] = ImageBlock.New(23,'block','yellow', 'Eva.', '') end
-			windower.text.set_text(sections.block[22].text[2].name, tostring(Total_eva))
-		else
-			if sections.block[22] then sections.block[22]:delete() end
-		end
-		
-		------------------------------------------- Defence ------------------------------------------------------
-		
-		local Total_def = get_player_defence(Gear_info)
-		if settings.player.show_Defence == true then
-			if not sections.block[23] then sections.block[23] = ImageBlock.New(24,'block','yellow', 'Def.', '') end
-			windower.text.set_text(sections.block[23].text[2].name, tostring(Total_def))
-		else
-			if sections.block[23] then sections.block[23]:delete() end
-		end
-		
-		----------------------------------------------------------- DW stuff ----------------------------------------------
-		DW_needed = dual_wield_needed()
-		if settings.player.show_DW_Stuff == true then
-			
-			if player.equipment.sub.category == 'Weapon' then 
-				if player.equipment.sub.damage then
-					DW = true
-					
-					if not sections.block[24] then sections.block[24] = ImageBlock.New(25,'block','blue', 'DW', 00) end
-					if not sections.block[25] then sections.block[25] = ImageBlock.New(26,'block','blue', 'Needed', 00) end
-					
-					windower.text.set_text(sections.block[24].text[2].name, Gear_info['Dual Wield'])
-					windower.text.set_text(sections.block[25].text[2].name, (DW_needed + manual_dw_needed))
-					if (DW_needed + manual_dw_needed) < 0 then
-						windower.text.set_color(sections.block[25].text[2].name, 255, 255, 0, 0)
-					else
-						windower.text.set_color(sections.block[25].text[2].name, 255, 255, 255, 255)
-					end
-				else
-					if sections.block[24] then sections.block[24]:delete() end
-					if sections.block[25] then sections.block[25]:delete() end
-				end
-			else
-				if sections.block[24] then sections.block[24]:delete() end
-				if sections.block[25] then sections.block[25]:delete() end
-			end
-		else
-			if sections.block[24] then sections.block[24]:delete() end
-			if sections.block[25] then sections.block[25]:delete() end
-		end
-		
-		----------------------------------------------------------- MA stuff ----------------------------------------------
-		if settings.player.show_MA_Stuff == true then
-			local total_ma , MA_needed = martial_arts_needed()
-			
-			if player.equipment.main.skill == "Hand-to-Hand" or player.equipment.main.en == '' then
-			
-				if not sections.block[26] then sections.block[26] = ImageBlock.New(27,'block','pink', 'MA', 00) end
-				if not sections.block[27] then sections.block[27] = ImageBlock.New(28,'block','pink', 'Needed', 00) end
-				
-				windower.text.set_text(sections.block[26].text[2].name, total_ma)
-				windower.text.set_text(sections.block[27].text[2].name, MA_needed)
-				if (MA_needed) < 0 then
-					windower.text.set_color(sections.block[27].text[2].name, 255, 255, 0, 0)
-				else
-					windower.text.set_color(sections.block[27].text[2].name, 255, 255, 255, 255)
-				end
-			else
-				if sections.block[26] then sections.block[26]:delete() end
-				if sections.block[27] then sections.block[27]:delete() end
-			end
-		else
-			if sections.block[26] then sections.block[26]:delete() end
-			if sections.block[27] then sections.block[27]:delete() end
-		end
-			
-		----------------------------------------------------------- Store TP stuff ----------------------------------------------
-		if settings.player.show_STP == true then
-			if not sections.block[28] then sections.block[28] = ImageBlock.New(29,'block','orange', 'STP', 00) end
-			windower.text.set_text(sections.block[28].text[2].name, Gear_info['Store TP'] + Buffs_inform['Store TP'])
-		else
-			if sections.block[28] then sections.block[28]:delete() end
-		end		
-
-		-------------------------------------------------------------- update GS ---------------------------------------------------------------
-		if not sections.block[29] then sections.block[29] = ImageBlock.New(30,'block','grey', 'UGS', '') end
-		if settings.player.update_gs == true then
-			windower.text.set_text(sections.block[29].text[2].name, tostring(settings.player.update_gs))
-			windower.text.set_color(sections.block[29].text[2].name, 255, 255, 255, 255)
-		else
-			windower.text.set_text(sections.block[29].text[2].name, tostring(settings.player.update_gs))
-			windower.text.set_color(sections.block[29].text[2].name, 255, 255, 0, 0)
-		end
-			
-		-- if old_inform ~= inform then
-			-- --text_box:update(inform)
-			-- old_inform = inform
-		-- end
-		--log(DW_needed)
-		if settings.player.update_gs == true then
-			local new_dw = DW_needed + manual_dw_needed
-			local total_ma , MA_needed = martial_arts_needed()
-			local MA = false
-			
-			if player.equipment.main.skill == "Hand-to-Hand" or player.equipment.main.en == '' then
-				MA = true
-			end
-			update_gs(DW, new_dw, Total_haste, MA, MA_needed)
-			old_DW_needed = new_dw
-		end
 	end
-	--print('updating')
+
+	local current_equip = check_equipped()
+	Gear_info = get_equip_stats(current_equip)
+	Total_haste = get_total_haste()
+	DW_needed = dual_wield_needed()
+
+	-- Dual wielding is worked out whether or not the DW row is shown, because GearSwap needs it.
+	DW = (player.equipment.sub.category == 'Weapon' and player.equipment.sub.damage) and true or false
+	local MA = (player.equipment.main.skill == "Hand-to-Hand" or player.equipment.main.en == '')
+	local total_ma, MA_needed = martial_arts_needed()
+
+	if not moving then
+		local p = settings.player
+		local view = {
+			job = (player.main_job or '') .. (player.sub_job and ('/' .. player.sub_job) or ''),
+			update_gs = p.update_gs,
+			show = {
+				header = p.show_logo, haste = p.show_total_haste, tp = p.show_tp_Stuff,
+				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
+				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
+				eva = p.show_Evasion, def = p.show_Defence,
+			},
+		}
+
+		if p.show_total_haste then
+			view.haste = {
+				gear  = Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste,
+				magic = Buffs_inform['ma_haste'] + manual_mhaste,
+				ja    = Buffs_inform['ja_haste'] + manual_jahaste,
+				total = Total_haste,
+			}
+		end
+
+		if p.show_tp_Stuff then
+			Gear_TP = get_tp_per_hit()
+			view.tp = {melee = Gear_TP.tp_per_hit_melee, range = Gear_TP.tp_per_hit_range, wstp = WSTP}
+		end
+
+		if p.show_DW_Stuff and DW then
+			view.dw = {value = Gear_info['Dual Wield'], need = DW_needed + manual_dw_needed}
+		end
+
+		if p.show_MA_Stuff and MA then
+			view.ma = {value = total_ma, need = MA_needed}
+		end
+
+		if p.show_STP then
+			view.stp = Gear_info['Store TP'] + Buffs_inform['Store TP']
+		end
+
+		if p.show_dt_Stuff then
+			local function cap2(extra)
+				return math.max(-87.6, -50 + extra)
+			end
+			view.dt = {
+				dt  = Gear_info['DT'],
+				pdt = Gear_info['PDT'] + Gear_info['DT'] + Gear_info['PDT2'],
+				pdt_cap = Gear_info['PDT2'] < 0 and cap2(Gear_info['PDT2']) or -50,
+				mdt = Gear_info['MDT'] + Gear_info['DT'] + Gear_info['MDT2'],
+				mdt_cap = Gear_info['MDT2'] < 0 and cap2(Gear_info['MDT2']) or -50,
+				bdt = Gear_info['BDT'] + Gear_info['DT'],
+			}
+		end
+
+		if p.show_acc_Stuff then
+			local a = get_player_acc(Gear_info)
+			view.acc = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
+		end
+
+		if p.show_att_Stuff then
+			local a = get_player_att(Gear_info)
+			view.att = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
+		end
+
+		if p.show_Evasion then view.eva = get_player_evasion(Gear_info) end
+		if p.show_Defence then view.def = get_player_defence(Gear_info) end
+
+		Display:render(view)
+	end
+
+	if settings.player.update_gs == true then
+		local new_dw = DW_needed + manual_dw_needed
+		update_gs(DW, new_dw, Total_haste, MA, MA_needed)
+		old_DW_needed = new_dw
+	end
 end
 
+-- ---------------------------------------------------------------------------
+-- Move mode (drag the display), same as SkillchainsPlus
+-- ---------------------------------------------------------------------------
+moving, drag = false, nil
+
+function set_moving(on)
+	moving = on
+	if moving then
+		Display:demo()
+		log('Move mode on: drag the display. //gi move again to finish.')
+	else
+		drag = nil
+		settings:save('all')
+		log('Position saved.')
+	end
+end
+
+windower.register_event('mouse', function(type, x, y, delta, blocked)
+	if blocked or not moving then return end
+	if type == 1 then
+		if Display:hit(x, y) then
+			drag = {x = x, y = y}
+			return true
+		end
+	elseif type == 0 and drag then
+		Display:move(x - drag.x, y - drag.y)
+		drag.x, drag.y = x, y
+		return true
+	elseif type == 2 and drag then
+		drag = nil
+		return true
+	end
+end)
 
 loop_count = 0
 frame_count = 0
 windower.register_event('prerender',function()
-	if frame_count%2 == 0 and windower.ffxi.get_info().logged_in then
-		centre_all_text()
-	end
     if frame_count%15 == 0 and windower.ffxi.get_info().logged_in then
         local temp_equip = player.equipment
         local temp_stats = player.stats
