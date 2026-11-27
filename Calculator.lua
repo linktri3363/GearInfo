@@ -403,10 +403,10 @@ function get_total_haste()
 	local ja_haste = 0
 	local total = 0
 	
-	if (Gear_info['Haste'] + manual_ghaste) > 256 then
+	if (Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste) > 256 then
 		gear_haste = 256
 	else
-		gear_haste = Gear_info['Haste'] + manual_ghaste
+		gear_haste = Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste
 	end
 	if (Buffs_inform.ma_haste + manual_mhaste) > 448 then
 		magic_haste = 448

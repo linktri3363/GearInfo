@@ -401,15 +401,16 @@ windower.register_event('action', function(act)
 end)
 
 function check_player_movement(player)
-	if player.position == nul then
+	if player.position == nil then
 		player.position = T{} 
-		player.position = {x = 0, y = 0, x = 0} 
+		player.position = {x = 0, y = 0, z = 0} 
 	end
-	if windower.ffxi.get_mob_by_index(player.index) ~= null then
-        current_pos_x = windower.ffxi.get_mob_by_index(player.index).x
-        current_pos_y = windower.ffxi.get_mob_by_index(player.index).y
-		current_pos_z = windower.ffxi.get_mob_by_index(player.index).z
-		if player.position.x ~= current_pos_x and player.position.y ~= current_pos_y then
+	local me = windower.ffxi.get_mob_by_index(player.index)
+	if me ~= nil then
+        local current_pos_x = me.x
+        local current_pos_y = me.y
+		local current_pos_z = me.z
+		if player.position.x ~= current_pos_x or player.position.y ~= current_pos_y then
 			player.is_moving = true
 		else
 			player.is_moving = false

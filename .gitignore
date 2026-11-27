@@ -1,0 +1,4 @@
+# Generated per-character gear cache and settings
+data/*_data.lua
+data/*_settings.xml
+data/*_temp_*.lua

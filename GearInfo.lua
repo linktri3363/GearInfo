@@ -76,6 +76,8 @@ windower.register_event('logout', function()
 	player.equipment = T{}
 	buff = 0
 	full_gear_table_from_file = T{}
+	gear_index = {}
+	last_gs_command = nil
 	
 	manual_stp = 0
 	manual_dw = 0
@@ -92,10 +94,6 @@ function options_load()
 	
 	if windower.ffxi.get_player() then
 	
-		notice('please note since version \'1.7.2.2\' onwards the settings file structure changed in a manner user intervention is required.')
-		notice('please either delete your GearInfo Data folder or the \"player name\"_settings.xml files within it and reload the addon.')
-		notice('I apologize for the inconvenience.')
-		
 		settings = config.load('data\\'..windower.ffxi.get_player().name..'_settings.xml',defaults)
 		settings:save('all')
 		sections.background = ImageBlock.New(0,'background','')
@@ -113,6 +111,7 @@ function options_load()
 			parse_inventory()
 		else
 			full_gear_table_from_file = get_equipment_from_file()
+			rebuild_gear_index()
 		end
 		
 		manual_stp = 0
@@ -126,6 +125,7 @@ end
 windower.register_event('addon command', function(command, ...)
 	local args = {...}
     command = command and command:lower()
+	local sub = args[1] and tostring(args[1]):lower() or ''
     if command then
         if command:lower() == 'parse' then
 			log('Parsing all inventories to file')
@@ -173,13 +173,13 @@ windower.register_event('addon command', function(command, ...)
 
 			windower.send_command('lua r gearinfo;')
 		elseif command:lower() == 'save' or command:lower() == 's' then
-			if args[1]:lower() == 'wstp' then
+			if sub == 'wstp' then
 				WSTP = get_tp_per_hit(player.equipment).tp_per_hit_melee
 			else
 				log('Misstype: use //gi save wstp')
 			end
 		elseif command:lower() == 'delete' or command:lower() == 'd' then
-			if args[1]:lower() == 'wstp' then
+			if sub == 'wstp' then
 				WSTP = 0
 			else
 				log('Misstype: use //gi delete wstp')
@@ -199,6 +199,7 @@ windower.register_event('addon command', function(command, ...)
 			log('All display settings set to false to hide display.')
 			settings:save('all')
 		elseif command:lower() == 'update' then
+			last_gs_command = nil
 			update_gs(DW, (DW_needed + manual_dw_needed), get_total_haste())
 		elseif command:lower() == 'updategs' or command:lower() == 'ugs' then
 			if args[1] == nil then
@@ -207,9 +208,9 @@ windower.register_event('addon command', function(command, ...)
 				elseif settings.player.update_gs then
 					settings.player.update_gs = false
 				end
-			elseif args[1]:lower() == 'true' then
+			elseif sub == 'true' then
 				settings.player.update_gs = true
-			elseif args[1]:lower() == 'false' then
+			elseif sub == 'false' then
 				settings.player.update_gs = false
 			end
 			log('Auto update Gearswap = '..tostring(settings.player.update_gs))
@@ -218,13 +219,13 @@ windower.register_event('addon command', function(command, ...)
 			if type(tonumber(args[1])) == 'number' then
 				manual_bard_duration_bonus = tonumber(args[1])
 				log('Set Brd song+ bonus to ' .. tostring(manual_bard_duration_bonus) .. '.')
-			elseif args[1]:lower() == 'add' and type(tostring(args[2])) == 'string' and type(tonumber(args[3])) == 'number' then
+			elseif sub == 'add' and args[2] and tonumber(args[3]) then
 				settings.Bards[args[2]:lower()] = default_bard_settings
 				settings.Bards[args[2]:lower()]['song_bonus']['all_songs'] = tonumber(args[3])
 				settings:save('all')
 				log('Added ' .. tostring(args[2]:lower()) .. ' as a known bard with +'.. tonumber(args[3]) .. ' to all songs.')
 				notice('For advanced users: You may go into the settings file for your character and edit the bards in a more detailed manner.')
-			elseif args[1]:lower() == 'delete' and type(tostring(args[2])) == 'string' then
+			elseif sub == 'delete' and args[2] then
 				settings.Bards[tostring(args[2]):lower()] = nil
 				settings:save('all')
 				log('Removed ' .. tostring(args[2]:lower()) .. ' as a known bard!')
@@ -233,11 +234,11 @@ windower.register_event('addon command', function(command, ...)
 			if type(tonumber(args[1])) == 'number' then
 				manual_COR_bonus = tonumber(args[1])
 				log('Set Phantom Roll bonus to ' .. tostring(manual_COR_bonus) .. '.')
-			elseif args[1]:lower() == 'add' and type(tostring(args[2])) == 'string' and type(tonumber(args[3])) == 'number' then
+			elseif sub == 'add' and args[2] and tonumber(args[3]) then
 				settings.Cors[args[2]:lower()] = tonumber(args[3])
 				settings:save('all')
 				log('Added ' .. tostring(args[2]:lower()) .. ' as a known COR with +' .. tonumber(args[3]) .. ' Phantom Roll !')
-			elseif args[1]:lower() == 'delete' and type(tostring(args[2])) == 'string' then
+			elseif sub == 'delete' and args[2] then
 				settings.Cors[tostring(args[2]):lower()] = nil
 				settings:save('all')
 				log('Removed ' .. tostring(args[2]:lower()) .. ' as a known COR!')
@@ -246,11 +247,11 @@ windower.register_event('addon command', function(command, ...)
 			if type(tonumber(args[1])) == 'number' then
 				manual_GEO_bonus = tonumber(args[1])
 				log('Set Geomancy bonus to ' .. tostring(manual_GEO_bonus) .. '.')
-			elseif args[1]:lower() == 'add' and type(tostring(args[2])) == 'string' and type(tonumber(args[3])) == 'number' then
-				settings.Geos[args[2]:lower()] = args[3]
+			elseif sub == 'add' and args[2] and tonumber(args[3]) then
+				settings.Geos[args[2]:lower()] = tonumber(args[3])
 				settings:save('all')
 				log('Added ' .. tostring(args[2]:lower()) .. ' as a known GEO with +' .. tonumber(args[3]) .. ' Geomancy!')
-			elseif args[1]:lower() == 'delete' and type(tostring(args[2])) == 'string' then
+			elseif sub == 'delete' and args[2] then
 				settings.Geos[tostring(args[2]):lower()] = nil
 				settings:save('all')
 				log('Removed ' .. tostring(args[2]:lower()) .. ' as a known GEO!')
@@ -264,70 +265,70 @@ windower.register_event('addon command', function(command, ...)
 			log('toggled DNC buff from main job to -> ' .. tostring(dancer_main) .. '.')
 		elseif command:lower() == 'show' then
 			
-			if args[1]:lower() == 'haste' then
+			if sub == 'haste' then
 				if settings.player.show_total_haste == false then
 					settings.player.show_total_haste = true
 				elseif settings.player.show_total_haste then
 					settings.player.show_total_haste = false
 				end
 				log('Show Haste = '..tostring(settings.player.show_total_haste))
-			elseif args[1]:lower() == 'logo' then
+			elseif sub == 'logo' then
 				if settings.player.show_logo == false then
 					settings.player.show_logo = true
 				elseif settings.player.show_logo then
 					settings.player.show_logo = false
 				end
 				log('Show Logo = '..tostring(settings.player.show_logo))
-			elseif args[1]:lower() == 'eva' then
+			elseif sub == 'eva' then
 				if settings.player.show_Evasion == false then
 					settings.player.show_Evasion = true
 				elseif settings.player.show_Evasion then
 					settings.player.show_Evasion = false
 				end
 				log('Show Evasion calculations = '..tostring(settings.player.show_Evasion))	
-			elseif args[1]:lower() == 'def' then
+			elseif sub == 'def' then
 				if settings.player.show_Defence == false then
 					settings.player.show_Defence = true
 				elseif settings.player.show_Defence then
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
-			elseif args[1]:lower() == 'att' then
+			elseif sub == 'att' then
 				if settings.player.show_att_Stuff == false then
 					settings.player.show_att_Stuff = true
 				elseif settings.player.show_att_Stuff then
 					settings.player.show_att_Stuff = false
 				end
 				log('Show Attack calculations = '..tostring(settings.player.show_att_Stuff))	
-			elseif args[1]:lower() == 'tp' then
+			elseif sub == 'tp' then
 				if settings.player.show_tp_Stuff == false then
 					settings.player.show_tp_Stuff = true
 				elseif settings.player.show_tp_Stuff then
 					settings.player.show_tp_Stuff = false
 				end
 				log('Show Tp calculations = '..tostring(settings.player.show_tp_Stuff))
-			elseif args[1]:lower() == 'stp' then
+			elseif sub == 'stp' then
 				if settings.player.show_STP== false then
 					settings.player.show_STP = true
 				elseif settings.player.show_STP then
 					settings.player.show_STP = false
 				end
 				log('Show Store TP = '..tostring(settings.player.show_STP))
-			elseif args[1]:lower() == 'dw' then
+			elseif sub == 'dw' then
 				if settings.player.show_DW_Stuff == false then
 					settings.player.show_DW_Stuff = true
 				elseif settings.player.show_DW_Stuff then
 					settings.player.show_DW_Stuff = false
 				end
 				log('Show Duel Wield calculations = '..tostring(settings.player.show_DW_Stuff))
-			elseif args[1]:lower() == 'ma' then
+			elseif sub == 'ma' then
 				if settings.player.show_MA_Stuff == false then
 					settings.player.show_MA_Stuff = true
 				elseif settings.player.show_MA_Stuff then
 					settings.player.show_MA_Stuff = false
 				end
 				log('Show Martial Arts calculations = '..tostring(settings.player.show_MA_Stuff))
-			elseif args[1]:lower() == 'acc' then
+			elseif sub == 'acc' then
 				if settings.player.show_acc_Stuff == false then
 					settings.player.show_acc_Stuff = true
 				elseif settings.player.show_acc_Stuff then
@@ -335,7 +336,7 @@ windower.register_event('addon command', function(command, ...)
 				end
 				-- log('Currently dissabled, in testing.')
 				log('Show Total Acc = '..tostring(settings.player.show_acc_Stuff))
-			elseif args[1]:lower() == 'dt' then
+			elseif sub == 'dt' then
 				if settings.player.show_dt_Stuff == false then
 					settings.player.show_dt_Stuff = true
 				elseif settings.player.show_dt_Stuff then
@@ -343,14 +344,14 @@ windower.register_event('addon command', function(command, ...)
 				end
 				-- log('Currently dissabled, in testing.')
 				log('Show Defence = '..tostring(settings.player.show_dt_Stuff))
-			elseif args[1]:lower() == 'cor' then
+			elseif sub == 'cor' then
 				if settings.player.show_COR_messages == false then
 					settings.player.show_COR_messages = true
 				elseif settings.player.show_COR_messages then
 					settings.player.show_COR_messages = false
 				end
 				log('Cor Chat log messages set to '..tostring(settings.player.show_COR_messages))
-			elseif args[1]:lower() == 'all' then
+			elseif sub == 'all' then
 				settings.player.show_logo = true
 				settings.player.show_total_haste = true
 				settings.player.show_tp_Stuff = true
@@ -366,38 +367,39 @@ windower.register_event('addon command', function(command, ...)
 			end
 			settings:save('all')
 		elseif command:lower() == 'theme' then
-
-			if windower.dir_exists(windower.addon_path..'textures/'..args[1]:lower()) then
-				if not files.exists('textures\\'..args[1]:lower() ..'\\blue.png') then
-					error('textures\\'..args[1]:lower()..' is missing blue.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\dark-blue.png') then
-					error('textures\\'..args[1]:lower()..' is missing dark-blue.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\green.png') then
-					error('textures\\'..args[1]:lower()..' is missing green.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\red.png') then
-					error('textures\\'..args[1]:lower()..' is missing red.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\grey.png') then
-					error('textures\\'..args[1]:lower()..' is missing grey.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\light-green.png') then
-					error('textures\\'..args[1]:lower()..' is missing light-green.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\orange.png') then
-					error('textures\\'..args[1]:lower()..' is missing orange.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\pink.png') then
-					error('textures\\'..args[1]:lower()..' is missing pink.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\purple.png') then
-					error('textures\\'..args[1]:lower()..' is missing purple.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\yellow.png') then
-					error('textures\\'..args[1]:lower()..' is missing yellow.png.')
-				elseif not files.exists('textures\\'..args[1]:lower() ..'\\logo.png') then
-					error('textures\\'..args[1]:lower()..' is missing logo.png.')
+			if sub == '' then
+				error('Usage: //gi theme <folder name>')
+			elseif windower.dir_exists(windower.addon_path..'textures/'..sub) then
+				if not files.exists('textures\\'..sub ..'\\blue.png') then
+					error('textures\\'..sub..' is missing blue.png.')
+				elseif not files.exists('textures\\'..sub ..'\\dark-blue.png') then
+					error('textures\\'..sub..' is missing dark-blue.png.')
+				elseif not files.exists('textures\\'..sub ..'\\green.png') then
+					error('textures\\'..sub..' is missing green.png.')
+				elseif not files.exists('textures\\'..sub ..'\\red.png') then
+					error('textures\\'..sub..' is missing red.png.')
+				elseif not files.exists('textures\\'..sub ..'\\grey.png') then
+					error('textures\\'..sub..' is missing grey.png.')
+				elseif not files.exists('textures\\'..sub ..'\\light-green.png') then
+					error('textures\\'..sub..' is missing light-green.png.')
+				elseif not files.exists('textures\\'..sub ..'\\orange.png') then
+					error('textures\\'..sub..' is missing orange.png.')
+				elseif not files.exists('textures\\'..sub ..'\\pink.png') then
+					error('textures\\'..sub..' is missing pink.png.')
+				elseif not files.exists('textures\\'..sub ..'\\purple.png') then
+					error('textures\\'..sub..' is missing purple.png.')
+				elseif not files.exists('textures\\'..sub ..'\\yellow.png') then
+					error('textures\\'..sub..' is missing yellow.png.')
+				elseif not files.exists('textures\\'..sub ..'\\logo.png') then
+					error('textures\\'..sub..' is missing logo.png.')
 				else
 				
-					settings.image_folder_name = args[1]:lower()
+					settings.image_folder_name = sub
 					settings:save('all')
-					log('Image folder path changed to  --> textures/'..args[1]:lower())
+					log('Image folder path changed to  --> textures/'..sub)
 					log('Refreshing display.')
 					
-					sections.logo:delete()
+					if sections.logo then sections.logo:delete() end
 					
 					for k, v in pairs(sections.block) do
 						sections.block[k]:delete()
@@ -405,7 +407,7 @@ windower.register_event('addon command', function(command, ...)
 					
 				end
 			else
-				error('the folder '..args[1]:lower()..' does not exist.')
+				error('the folder '..sub..' does not exist.')
 			end
 		elseif command:lower() == 'test' then
 			
@@ -481,12 +483,12 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue.. 	'\'\/\/gi parse\'' .. chat_white .. '  --  Will reload your inventory to file (eg. after changing unity rank).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank\'' .. chat_white .. '   --  Shows current unity rank setting.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gs stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs stp 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gs dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs dw 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi ghaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gs ghaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs ghaste 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi mhaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gs mhaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs mhaste 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jahaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gs jahaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs jahaste 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dwn #\'' .. chat_white .. '  --  Change # to + or - \'DW needed\'. eg. ' .. chat_yellow .. ' \/\/gs dwn +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gs dwn 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi ghaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi ghaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi ghaste 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi mhaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi mhaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi mhaste 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jahaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi jahaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi jahaste 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dwn #\'' .. chat_white .. '  --  Change # to + or - \'DW needed\'. eg. ' .. chat_yellow .. ' \/\/gi dwn +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dwn 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi save/s wstp\'' .. chat_white .. '  --  saves current tp/hit into new line.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi delete/d wstp\'' .. chat_white .. '  --  deletes previously created line.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi brd #\'' .. chat_white .. '  --  Change # to equal your parties BRD max March Bonus.')
@@ -574,6 +576,7 @@ function parse_inventory()
 	end
 	
 	full_gear_table_from_file = full_gear_table_rw
+	rebuild_gear_index()
 	save_table_to_file(full_gear_table_from_file)
 end
 
@@ -584,12 +587,29 @@ function parse_new_single_item(item)
 			local this_item = find_all_values(item)
 			if this_item ~= nil then
 				full_gear_table_from_file[#full_gear_table_from_file +1] = this_item
+				index_gear_item(this_item)
 			end
 			
 			save_table_to_file(full_gear_table_from_file)
 			
 			return this_item
 		end
+	end
+end
+
+gear_index = {}
+
+function index_gear_item(item)
+	if type(item) == 'table' and item.id then
+		gear_index[item.id] = gear_index[item.id] or {}
+		table.insert(gear_index[item.id], item)
+	end
+end
+
+function rebuild_gear_index()
+	gear_index = {}
+	for _, item in pairs(full_gear_table_from_file) do
+		index_gear_item(item)
 	end
 end
 
@@ -622,49 +642,44 @@ function check_equipped()
 	end
 
 	local sloted_items = new_gear_table
+	local blank_item = function()
+		return {id = 0, en = '', category = '', delay = 0, haste = 0, dual_wield = 0, stp = 0, augments = '' }
+	end
 	for k,v in pairs(new_gear_table) do
 		if v.count > 0 then
 			local item_has_augment = Extdata.decode(v)
-			local no_match = true
-			local temp_item = new_gear_table[k]
+			local augs = item_has_augment.augments
+			local has_augs = type(augs) == 'table' and table.length(augs) > 0
+			local match = nil
 			
-			for x,y in pairs(full_gear_table_from_file) do
-				if v.id == y.id then
-					if type(item_has_augment.augments) == 'table' and table.length(item_has_augment.augments) > 0 then
-						for i, j in pairs(y) do
-							local int = 0
-							if i == 'augments' then
-								for a,b in pairs(item_has_augment.augments) do
-									if j[a]:contains(b) then
-										int = int +1
-									end
-								end
-								if int == table.length(item_has_augment.augments) then
-									y.augments = item_has_augment.augments
-									local_gear_table[#local_gear_table +1] = y
-									sloted_items[k] = local_gear_table[#local_gear_table]
-									no_match = false
-									break
-								end
+			for _, y in ipairs(gear_index[v.id] or {}) do
+				if has_augs then
+					local j = y.augments
+					if type(j) == 'table' then
+						local int = 0
+						for a,b in pairs(augs) do
+							if type(j[a]) == 'string' and j[a]:contains(b) then
+								int = int +1
 							end
 						end
-					else
-                        no_match = false
-						local_gear_table[#local_gear_table+1] = y
-						sloted_items[k] = local_gear_table[#local_gear_table]
+						if int == table.length(augs) then
+							y.augments = augs
+							match = y
+							break
+						end
 					end
-				end	
+				else
+					match = y
+					break
+				end
 			end
-
-			if no_match == true then
-
-				local_gear_table[#local_gear_table+1] = parse_new_single_item(temp_item)
-				sloted_items[k] = local_gear_table[#local_gear_table]
-				no_match = false
-			end			
+			
+			if match == nil then
+				match = parse_new_single_item(v)
+			end
+			sloted_items[k] = match or blank_item()
 		else
-			local_gear_table[#local_gear_table+1] = {id = 0, en = '', category = '', delay = 0, haste = 0, dual_wield = 0, stp = 0, augments = '' }
-			sloted_items[k] = local_gear_table[#local_gear_table]
+			sloted_items[k] = blank_item()
 		end
 	end
 	
@@ -738,8 +753,8 @@ function update()
 			if not sections.block[3] then sections.block[3] = ImageBlock.New(4,'block','red', 'JA.H', 00) end
 			if not sections.block[4] then sections.block[4] = ImageBlock.New(5,'block','red', 'Total.H', 00) end
 			
-			windower.text.set_text(sections.block[1].text[2].name, (Gear_info['Haste'] + Buffs_inform['g_haste'] ))
-			if (Gear_info['Haste'] + Buffs_inform['g_haste'] ) > 256 then
+			windower.text.set_text(sections.block[1].text[2].name, (Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste))
+			if (Gear_info['Haste'] + Buffs_inform['g_haste'] + manual_ghaste) > 256 then
 				windower.text.set_color(sections.block[1].text[2].name, 255, 255, 0, 0)
 			else
 				windower.text.set_color(sections.block[1].text[2].name, 255, 255, 255, 255)
@@ -791,6 +806,7 @@ function update()
 			
 			if Gear_info['PDT2'] < 0 then
 				local combined_pdt = (Gear_info['PDT'] + Gear_info['DT'] + Gear_info['PDT2']) * (-1)
+				local cap = 0
 				if (-50 + Gear_info['PDT2']) < -87.6 then 
 					cap = -87.6 
 				else 
@@ -881,15 +897,16 @@ function update()
 				if not sections.block[11] then sections.block[11] = ImageBlock.New(12,'block','yellow', 'aft WS', 00) end
 				windower.text.set_text(sections.block[10].text[1].name, 'for WS' )
 				windower.text.set_text(sections.block[10].text[2].name, WSTP)
-				windower.text.set_text(sections.block[9].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_melee)/10) )
+				windower.text.set_text(sections.block[11].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_melee)/10) )
 				if Gear_TP.tp_per_hit_range > 0 then
 					if not sections.block[18] then sections.block[18] = ImageBlock.New(19,'block','green', 'R.Aft WS', 00) end
 					windower.text.set_text(sections.block[17].text[1].name, 'R.for WS' )
 					windower.text.set_text(sections.block[17].text[2].name, WSTP)
-					windower.text.set_text(sections.block[16].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_range)/10) )
+					windower.text.set_text(sections.block[18].text[2].name, (math.ceil((10000 - (WSTP *10))/Gear_TP.tp_per_hit_range)/10) )
 				end
 			else
 				windower.text.set_text(sections.block[10].text[1].name, 'to WS' )
+				if sections.block[17] then windower.text.set_text(sections.block[17].text[1].name, 'R.to WS' ) end
 				if sections.block[11] then sections.block[11]:delete() end
 				if sections.block[18] then sections.block[18]:delete() end
 			end
@@ -938,7 +955,7 @@ function update()
 		else
 			if sections.block[12] then sections.block[12]:delete() end
 			if sections.block[13] then sections.block[13]:delete() end
-			if sections.block[20] then sections.block[20]:delete() end
+			if sections.block[19] then sections.block[19]:delete() end
 		end
 		
 		----------------------------------------------------- ATT Stuff ------------------------------------------
@@ -1146,15 +1163,23 @@ windower.register_event('incoming text', function(old, new, color)
 	end
 end)
 
+last_gs_command = nil
+
 function update_gs(DW, Total_DW_needed, haste, MA, MA_needed)
+	local cmd
 	if DW == true then
-		windower.send_command('gs c gearinfo '..Total_DW_needed .. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..tostring(MA))
+		cmd = 'gs c gearinfo '..Total_DW_needed .. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..tostring(MA)
 	elseif DW == false then
 		if MA then
-			windower.send_command('gs c gearinfo '.. tostring(DW).. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..MA_needed)
+			cmd = 'gs c gearinfo '.. tostring(DW).. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..MA_needed
 		else
-			windower.send_command('gs c gearinfo '..Total_DW_needed .. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..tostring(MA))
+			cmd = 'gs c gearinfo '..Total_DW_needed .. ' ' .. haste ..' '.. tostring(player.is_moving)..' '..tostring(MA)
 		end
+	end
+	-- Only send when something changed; //gi update clears last_gs_command to force a send.
+	if cmd and cmd ~= last_gs_command then
+		windower.send_command(cmd)
+		last_gs_command = cmd
 	end
 end
 

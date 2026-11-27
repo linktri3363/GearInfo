@@ -5,7 +5,7 @@ player.stats = T{STR = 0, DEX = 0, VIT = 0, AGI = 0, INT = 0, MND = 0, CHR = 0}
 player.skill = player.skills
 player_base_skills = player.skills
 player.is_moving = false
-player.position = T{x = 0, y = 0, x = 0} 
+player.position = T{x = 0, y = 0, z = 0} 
 buff = 0
 full_gear_table_from_file = T{}
 Buffs_inform = {		['delay'] = 0,['damage'] = 0,
