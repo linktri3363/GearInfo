@@ -243,8 +243,6 @@ function Display:render(view)
         local short = math.max(0, d.needed) - d.gear
         local rgb = short > 0 and COL.warn or short == 0 and COL.good or COL.bad
         local v = cs(COL.dim, 'Gear ') .. cs(rgb, d.gear) .. cs(COL.dim, ' / ') .. cs(COL.text, math.max(0, d.needed))
-        if short > 0 then v = v .. SEP .. cs(COL.warn, 'need ' .. short)
-        elseif short < 0 then v = v .. SEP .. cs(COL.bad, 'over ' .. -short) end
         row('DW', v .. SEP .. cs(COL.dim, 'Traits ') .. cs(COL.text, d.traits))
     end
 
