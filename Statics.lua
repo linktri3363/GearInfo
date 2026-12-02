@@ -203,15 +203,12 @@ default_bard_settings = {
 	},
 }
 
+-- Safe mob lookups: mobs from a previous zone (e.g. a luopan) no longer exist.
+function mob_name_by_id(id)
+	local mob = id and windower.ffxi.get_mob_by_id(id)
+	return mob and mob.name
+end
 
-
-
-
-
-
-
-
-
-
-
-
+function mob_by_index(index)
+	return index and windower.ffxi.get_mob_by_index(index)
+end

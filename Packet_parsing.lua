@@ -430,10 +430,13 @@ parse.i[0x063] = function (data)
 							notice('Lost '..spell.en)
 						end
 					end
-					if old.full_name == 'Marcato' then member_table[windower.ffxi.get_mob_by_id(player.id).name].Marcato = false end
-					if old.full_name == 'Soul Voice' then member_table[windower.ffxi.get_mob_by_id(player.id).name].SV = false end
-					if old.full_name == "Blaze of Glory" then member_table[windower.ffxi.get_mob_by_id(player.id).name].BoG = nil end
-					if old.full_name == "Bolster" then member_table[windower.ffxi.get_mob_by_id(player.id).name].Bolster = nil end
+					local me = member_table[player.name or '']
+					if me then
+						if old.full_name == 'Marcato' then me.Marcato = false end
+						if old.full_name == 'Soul Voice' then me.SV = false end
+						if old.full_name == "Blaze of Glory" then me.BoG = nil end
+						if old.full_name == "Bolster" then me.Bolster = nil end
+					end
 					if not res.buffs[old.id] then
                         error('GearInfo: No known status for buff id #'..tostring(old.id))
                     end

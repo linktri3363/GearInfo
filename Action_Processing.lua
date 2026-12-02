@@ -240,7 +240,7 @@ function on_action(action)
 				-- Ecliptic Atrition
 				if action.param == 347 then 
 					for index, m_table in pairs(member_table) do
-						if m_table.mob.pet_index and windower.ffxi.get_mob_by_index(m_table.mob.pet_index).name == 'Luopan' and m_table.id == action.actor_id then
+						if m_table.mob and m_table.mob.pet_index and mob_by_index(m_table.mob.pet_index) and mob_by_index(m_table.mob.pet_index).name == 'Luopan' and m_table.id == action.actor_id and member_table[index].geo then
 							if member_table[index].geo.boost ~= 2 then
 								if member_table[index].geo.boost == nil then 
 									member_table[index].geo.boost = 1 
@@ -360,10 +360,10 @@ function on_action(action)
 										notice('Bolster detected, Boosting '..spell.en)
 										boost = 2
 									end
-									member_table[index].indi = {id = spell.id, caster = windower.ffxi.get_mob_by_id(action.actor_id).name, boost = boost}
+									member_table[index].indi = {id = spell.id, caster = mob_name_by_id(action.actor_id), boost = boost}
 									break
 								else
-									member_table[index].indi = {id = spell.id, caster = windower.ffxi.get_mob_by_id(action.actor_id).name, boost = boost}
+									member_table[index].indi = {id = spell.id, caster = mob_name_by_id(action.actor_id), boost = boost}
 									break
 								end			
 							end
@@ -380,7 +380,7 @@ function on_action(action)
 									--notice('Bolster detected, Boosting '..spell.en)
 									boost = 2
 								end
-								member_table[index].geo = {id = spell.id, caster = windower.ffxi.get_mob_by_id(action.actor_id).name, boost = boost}
+								member_table[index].geo = {id = spell.id, caster = mob_name_by_id(action.actor_id), boost = boost}
 								member_table[index].pet = {incoming = true, }
 								--table.vprint(member_table[index].geo)
 								--notice(index .. '  ' .. member_table[index].geo.id)

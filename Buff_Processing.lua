@@ -281,7 +281,7 @@ function check_buffs()
 					end
 				end
 			end
-			if v.geo and v.geo.id and Geo_Spells[v.geo.id] and Geo_Spells[v.geo.id].buff and v.mob and v.mob.pet_index and windower.ffxi.get_mob_by_index(v.mob.pet_index).distance:sqrt() < 6 and Geo_Spells[v.geo.id].buff.id == buff.id then
+			if v.geo and v.geo.id and Geo_Spells[v.geo.id] and Geo_Spells[v.geo.id].buff and v.mob and v.mob.pet_index and mob_by_index(v.mob.pet_index) and mob_by_index(v.mob.pet_index).distance:sqrt() < 6 and Geo_Spells[v.geo.id].buff.id == buff.id then
 				local boost = 0
 				if table.containskey(settings.Geos, member_name:lower()) then
 					if settings.Geos[member_name:lower()] then 
