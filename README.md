@@ -95,7 +95,30 @@ When one of your spells completes, the server has already confirmed your midcast
 
 Not included: dINT / dMND against the target (enemy stats aren't known).
 
-**MAB** counts gear, buffs, the Magic Atk. Bonus job trait (BLM, RDM, BLU spells, or a BLM/RDM sub job) and job point gifts. Job point *categories* (like RDM's Magic Atk. Bonus category) can't be read; add them to MAcc with `//gi macc #`.
+**MAB** counts gear, buffs, the Magic Atk. Bonus job trait (BLM, RDM, BLU spells, or a BLM/RDM sub job), job point gifts and job point categories.
+
+### Job point categories
+
+Job point gifts come from total job points spent, which Windower reports. Category ranks (what you choose in the Job Points menu) aren't reported, so GearInfo reads them from the game's job point packet and saves them per character. The game sends that packet when you open **Status > Job Points**, so open it once on each job; after that the ranks are remembered.
+
+Categories counted (+1 per rank, shown as **+ JP**):
+
+| Job | Categories |
+|---|---|
+| RDM | Magic Accuracy Bonus, Magic Atk. Bonus |
+| GEO | Magic Accuracy Bonus, Magic Atk. Bonus |
+| WHM, BLM, BLU | Magic Accuracy Bonus |
+
+`//gi jp` lists the ranks GearInfo has saved.
+
+### Troubleshooting
+
+`//gi debug magic` prints, in chat:
+- each skill update: reported skill, gear skill, and the base skill worked out from them
+- each job point packet: every category rank for your current job, and what was saved
+- each cast: the full breakdown, the gear in every slot, and the equip request / confirmation counts
+
+Run it again to turn it off.
 
 If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
 
@@ -128,6 +151,8 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi dnc` | Toggles whether Haste Samba comes from a main-job DNC |
 | `//gi show cor` | Toggles hiding COR roll messages in chat |
 | `//gi updategs [true/false]` | Toggles sending info to GearSwap |
-| `//gi debug` | Toggles debug mode |
+| `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
+| `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
+| `//gi debug` | Toggles buff-tracking debug output |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
 | `//gi help` | Lists commands in game |

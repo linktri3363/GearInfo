@@ -294,6 +294,7 @@ function Display:render(view)
         plus('MAcc', 'Weapon', m.weapon)
         plus('MAcc', 'Buffs', m.buffs)
         plus('MAcc', 'Job', m.job_bonus)
+        plus('MAcc', 'JP', m.jp)
         plus('MAcc', 'Manual', m.manual)
 
         local b = view.magic.mab
@@ -301,6 +302,7 @@ function Display:render(view)
         plus('MAB', 'Gear', b.gear)
         plus('MAB', 'Buffs', b.buffs)
         plus('MAB', 'Job', b.job_bonus)
+        plus('MAB', 'JP', b.jp)
     end
 
     if show.cast and view.cast then
@@ -323,6 +325,7 @@ function Display:render(view)
         plus('Weapon', c.weapon)
         plus('Buffs', c.buffs)
         plus('Job', c.job_bonus)
+        plus('JP', c.jp or 0)
         plus('Manual', c.manual)
         sub('Cast', detail and 'Total' or 'MAcc', cs(COL.good, c.total))
     end

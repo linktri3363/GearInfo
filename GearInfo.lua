@@ -451,6 +451,11 @@ windower.register_event('addon command', function(command, ...)
 			-- Total_acc = get_player_acc(check_equipped())
 			-- log(player.stats.DEX .. ' '.. Total_acc.dex .. ' '.. Total_acc.main.. ' '.. Total_acc.sub)
 			-- log(player.stats.AGI .. ' '.. Total_acc.agi .. ' '.. Total_acc.range.. ' '.. Total_acc.ammo)
+		elseif command:lower() == 'debug' and sub == 'magic' then
+			Magic.debug = not Magic.debug
+			log('Magic debug = '..tostring(Magic.debug)..(Magic.debug and ' (skill updates, job point packets and each cast are printed in chat)' or ''))
+		elseif command:lower() == 'jp' then
+			Magic.print_jp()
 		elseif command:lower() == 'debug' then
 			if debug_mode == false then
 				debug_mode = true
@@ -481,6 +486,8 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank\'' .. chat_white .. '   --  Shows current unity rank setting.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (open Status > Job Points to update them).')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi ghaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi ghaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi ghaste 10')

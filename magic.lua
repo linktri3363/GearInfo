@@ -17,6 +17,88 @@ local res = require('resources')
 local Magic = {}
 Magic.last = nil          -- last snapshot
 Magic.base = {}           -- base magic skill per skill key (server value minus gear)
+Magic.debug = false       -- //gi debug magic
+
+local function dbg(fmt, ...)
+    if Magic.debug then
+        windower.add_to_chat(207, '[GI magic] ' .. (select('#', ...) > 0 and fmt:format(...) or fmt))
+    end
+end
+Magic.dbg = dbg
+
+-- ---------------------------------------------------------------------------
+-- Job point categories
+-- The game sends your category ranks in packet 0x08D: 4-byte entries of
+-- [uint16 category id][uint16, rank in the top 6 bits]. Category id =
+-- job id * 0x20 + category index (IDs from LandSandBoat's job_points.yaml).
+-- Ranks are saved per character, so they only need to be seen once per job.
+-- ---------------------------------------------------------------------------
+local JP_CATEGORIES = {
+    [0x063] = {job = 'WHM', stat = 'macc'},   -- Magic Accuracy Bonus, +1 per rank
+    [0x085] = {job = 'BLM', stat = 'macc'},
+    [0x0A3] = {job = 'RDM', stat = 'macc'},
+    [0x0A5] = {job = 'RDM', stat = 'mab'},    -- Magic Atk. Bonus, +1 per rank
+    [0x209] = {job = 'BLU', stat = 'macc'},
+    [0x2A4] = {job = 'GEO', stat = 'mab'},
+    [0x2A5] = {job = 'GEO', stat = 'macc'},
+}
+
+local function jp_store()
+    if not settings then return nil end
+    settings.jp = settings.jp or {}
+    return settings.jp
+end
+
+-- Saved rank for the current main job, or 0.
+function Magic.jp_rank(stat)
+    local store = jp_store()
+    local job = player and player.main_job
+    return (store and job and tonumber(store[job .. '_' .. stat])) or 0
+end
+
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x08D then return end
+    local store = jp_store()
+    local count = math.floor((#data - 4) / 4)
+    dbg('0x08D received: %d bytes, %d entries', #data, count)
+    local my_job = windower.ffxi.get_player() and windower.ffxi.get_player().main_job_id
+    local changed = false
+    for i = 0, count - 1 do
+        local pos = 4 + i * 4 + 1
+        local cat = data:byte(pos) + data:byte(pos + 1) * 256
+        local word = data:byte(pos + 2) + data:byte(pos + 3) * 256
+        local rank = math.floor(word / 1024) % 64
+        -- In debug, list every category for your current job so new ones can be mapped.
+        if my_job and math.floor(cat / 0x20) == my_job and cat ~= 0 then
+            dbg('  id 0x%03X (category %d): rank %d', cat, cat % 0x20, rank)
+        end
+        local known = JP_CATEGORIES[cat]
+        if known and store and rank <= 20 then
+            local key = known.job .. '_' .. known.stat
+            if tonumber(store[key]) ~= rank then
+                store[key] = rank
+                changed = true
+                dbg('  saved %s %s = %d', known.job, known.stat == 'macc' and 'MAcc' or 'MAB', rank)
+            end
+        end
+    end
+    if changed then settings:save('all') end
+end)
+
+function Magic.print_jp()
+    local store = jp_store() or {}
+    local any = false
+    for _, c in pairs(JP_CATEGORIES) do
+        local key = c.job .. '_' .. c.stat
+        if store[key] then
+            any = true
+            windower.add_to_chat(207, ('GearInfo JP: %s %s rank %s'):format(c.job, c.stat == 'macc' and 'Magic Accuracy' or 'Magic Atk. Bonus', tostring(store[key])))
+        end
+    end
+    if not any then
+        windower.add_to_chat(207, 'GearInfo JP: no job point categories seen yet. Open Status > Job Points to send them.')
+    end
+end
 
 -- ---------------------------------------------------------------------------
 -- Skill names
@@ -133,7 +215,11 @@ function Magic.refresh_base(equip)
     local gear = Magic.gear_skills(equip)
     for _, k in ipairs(MAGIC_KEYS) do
         if player.skills[k] then
-            Magic.base[k] = math.max(0, player.skills[k] - (gear[k] or 0))
+            local new = math.max(0, player.skills[k] - (gear[k] or 0))
+            if Magic.base[k] ~= new and player.skills[k] > 0 then
+                dbg('skill %s: reported %d - gear %d = base %d', SHORT[k], player.skills[k], gear[k] or 0, new)
+            end
+            Magic.base[k] = new
         end
     end
 end
@@ -180,7 +266,7 @@ end
 
 -- Magic Atk. Bonus trait: tier values (BG Wiki; BLM99 = 40, RDM99 = 28)
 local MAB_TIERS = {20, 24, 28, 32, 36, 40}
-local MAB_LEVELS = {BLM = {10, 30, 50, 70, 84, 91}, RDM = {20, 40, 86}}
+local MAB_LEVELS = {BLM = {10, 30, 50, 70, 81, 91}, RDM = {20, 40, 86}}
 
 local function mab_tier(job, level)
     local tier = 0
@@ -266,6 +352,7 @@ function Magic.compute(keys, equip, stats)
         weapon = gear.macc_skill or 0,
         buffs = (Buffs_inform and Buffs_inform['Magic Accuracy']) or 0,
         job_bonus = Magic.from_job(),
+        jp = Magic.jp_rank('macc'),
         manual = manual_macc or 0,
     }
     local total = 0
@@ -275,7 +362,7 @@ function Magic.compute(keys, equip, stats)
         r.skills[#r.skills + 1] = {name = SHORT[key] or key, base = base, gear = g, total = base + g}
         total = total + base + g
     end
-    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.manual
+    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.manual
     return r
 end
 
@@ -288,6 +375,16 @@ function Magic.snapshot(spell_id, unconfirmed)
     snap.job = player.main_job
     snap.unconfirmed = unconfirmed
     Magic.last = snap
+    if Magic.debug then
+        local parts = {}
+        for _, sk in ipairs(snap.skills) do parts[#parts + 1] = ('%s %d (base %d + gear %d)'):format(sk.name, sk.total, sk.base, sk.gear) end
+        dbg('%s: %s | gear %d, weapon %d, buffs %d, job %d, jp %d, manual %d = %d%s',
+            spell.en, table.concat(parts, ', '), snap.gear_macc, snap.weapon, snap.buffs, snap.job_bonus, snap.jp, snap.manual,
+            snap.total, unconfirmed and ' (midcast not confirmed)' or '')
+        for slot, item in pairs(equip) do
+            if type(item) == 'table' and item.en and item.en ~= '' then dbg('  %s: %s', slot, item.en) end
+        end
+    end
 end
 
 -- Live totals for the gear you have on now. MAcc needs a magic skill: it uses
@@ -309,8 +406,9 @@ function Magic.live(equip, stats)
         gear = stats['Magic Atk. Bonus'] or 0,
         buffs = (Buffs_inform and Buffs_inform['Magic Atk. Bonus']) or 0,
         job_bonus = Magic.mab_from_job(),
+        jp = Magic.jp_rank('mab'),
     }
-    mab.total = mab.gear + mab.buffs + mab.job_bonus
+    mab.total = mab.gear + mab.buffs + mab.job_bonus + mab.jp
     return {macc = macc, mab = mab}
 end
 
@@ -349,6 +447,7 @@ windower.register_event('action', function(act)
     local me = windower.ffxi.get_player()
     if not me or act.actor_id ~= me.id then return end
     local unconfirmed = sent > sent_at_cast and confirmed < sent
+    dbg('cast complete: equip requests %d (%d since cast), confirmed %d', sent, sent - sent_at_cast, confirmed)
     Magic.snapshot(act.param, unconfirmed)
 end)
 
