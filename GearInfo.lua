@@ -193,6 +193,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_att_Stuff = false
 			settings.player.show_Evasion = false
 			settings.player.show_Defence = false
+			settings.player.show_magic = false
 			settings.player.show_STP = false
 			settings.player.show_DW_Stuff = false
 			settings.player.show_MA_Stuff = false
@@ -293,6 +294,9 @@ windower.register_event('addon command', function(command, ...)
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
+			elseif sub == 'magic' or sub == 'macc' or sub == 'mab' then
+				settings.player.show_magic = not settings.player.show_magic
+				log('Show Magic Accuracy / MAB = '..tostring(settings.player.show_magic))
 			elseif sub == 'att' then
 				if settings.player.show_att_Stuff == false then
 					settings.player.show_att_Stuff = true
@@ -360,6 +364,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_att_Stuff = true
 				settings.player.show_Evasion = true
 				settings.player.show_Defence = true
+				settings.player.show_magic = true
 				settings.player.show_STP = true
 				settings.player.show_DW_Stuff = true
 				settings.player.show_MA_Stuff = true
@@ -487,6 +492,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'              \'acc\'' .. chat_white .. '  --  Toggle hide Accuracy Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'eva\'' .. chat_white .. '  --  Toggle hide Evasion Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'def\'' .. chat_white .. '  --  Toggle hide Defence Calculations.')
+			windower.add_to_chat(6, chat_l_blue..	'              \'magic\'' .. chat_white .. '  --  Toggle Magic Accuracy and Magic Atk. Bonus.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'att\'' .. chat_white .. '  --  Toggle hide Attack Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'stp\'' .. chat_white .. '  --  Toggle hide Store TP.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'dw\'' .. chat_white .. '  --  Toggle hide DW Calculations.')
@@ -716,7 +722,7 @@ function update()
 				header = p.show_logo, haste = p.show_total_haste, tp = p.show_tp_Stuff,
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
-				eva = p.show_Evasion, def = p.show_Defence,
+				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic,
 			},
 		}
 
@@ -772,6 +778,12 @@ function update()
 
 		if p.show_Evasion then view.eva = get_player_evasion(Gear_info) end
 		if p.show_Defence then view.def = get_player_defence(Gear_info) end
+		if p.show_magic then
+			view.magic = {
+				macc = (Gear_info['Magic Accuracy'] or 0) + (Buffs_inform['Magic Accuracy'] or 0),
+				mab  = (Gear_info['Magic Atk. Bonus'] or 0) + (Buffs_inform['Magic Atk. Bonus'] or 0),
+			}
+		end
 
 		Display:render(view)
 	end

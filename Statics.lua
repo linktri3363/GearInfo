@@ -100,6 +100,7 @@ defaults.player.show_dt_Stuff = false
 defaults.player.show_att_Stuff = false
 defaults.player.show_Evasion = false
 defaults.player.show_Defence = false
+defaults.player.show_magic = false
 defaults.player.show_STP = false
 defaults.player.show_DW_Stuff = false
 defaults.player.show_MA_Stuff = false

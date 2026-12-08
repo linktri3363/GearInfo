@@ -45,6 +45,7 @@ Acc      1320 / 1290
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
+| **Magic** | Magic Accuracy and Magic Atk. Bonus from gear and buffs (Indi/Geo-Focus, Acumen, etc.). Bonus totals, not your full magic accuracy |
 
 ### Display commands
 
@@ -54,7 +55,7 @@ Acc      1320 / 1290
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
-| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, or `all` |
+| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `magic`, or `all` |
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.

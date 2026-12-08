@@ -258,6 +258,7 @@ function get_equip_stats(equipment_table)
 
 	local stat_table = { ['Haste'] = 0, ['Slow'] = 0, ['Dual Wield'] = 0, ['Store TP'] = 0, ['Accuracy'] = 0, ['Attack'] = 0, ['Ranged Accuracy'] = 0, ['Ranged Attack'] = 0,
 									['Evasion'] = 0,
+									['Magic Accuracy'] = 0, ['Magic Atk. Bonus'] = 0,
 
 									['DT'] = 0, ['PDT'] = 0, ['PDT2'] = 0, ['MDT'] = 0, ['MDT2'] = 0, ['BDT'] = 0,
 									['DEF'] = 0,

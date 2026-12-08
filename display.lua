@@ -43,6 +43,7 @@ local SEC = {
     Acc     = {255, 235, 150},
     Att     = {255, 235, 150},
     Defense = {255, 235, 150},
+    Magic   = {150, 200, 255},
 }
 
 local function cs(rgb, s)
@@ -275,6 +276,12 @@ function Display:render(view)
         row('Att', v)
     end
 
+    if show.magic and view.magic then
+        local m = view.magic
+        row('Magic', cs(COL.dim, 'MAcc ') .. cs(COL.text, ('+%d'):format(m.macc)) .. SEP
+            .. cs(COL.dim, 'MAB ') .. cs(COL.text, ('+%d'):format(m.mab)))
+    end
+
     if (show.eva and view.eva) or (show.def and view.def) then
         local parts = {}
         if show.eva and view.eva then parts[#parts + 1] = cs(COL.dim, 'Eva ') .. cs(COL.text, view.eva) end
@@ -309,9 +316,9 @@ function Display:demo()
         dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0}, stp = 30,
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
-        eva = 1100, def = 1350,
+        eva = 1100, def = 1350, magic = {macc = 245, mab = 180},
         show = {header = true, haste = true, tp = true, dw = true, stp = true, dt = true,
-                acc = true, att = true, eva = true, def = true},
+                acc = true, att = true, eva = true, def = true, magic = true},
     })
 end
 
