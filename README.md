@@ -46,7 +46,7 @@ Acc      1320 / 1290
 | **DW** | Dual Wield from gear against the gear DW you need after traits (the gear number is gold while short, green when met, red when over), plus your trait DW from job / subjob / BLU spells |
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage |
-| **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. Attributes, main-hand Attack and Defense are lined up with the values the server sends on each stats update, then follow your gear swaps |
+| **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. See [Accuracy, Attack, Evasion and Defense](#accuracy-attack-evasion-and-defense) |
 | **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job, + JP, + Manual; zero lines are hidden). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
@@ -62,6 +62,17 @@ Acc      1320 / 1290
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.
+
+---
+
+## Accuracy, Attack, Evasion and Defense
+
+GearInfo works these out from your gear, attributes, skill, traits and buffs, then lines them up with the game's own numbers wherever the game provides them:
+
+- **Attributes, main-hand Attack and Defense** come from the stats update the server sends whenever they change (gear swaps, buffs, zoning). Nothing to do.
+- **Accuracy, off-hand Attack and Evasion** aren't in that update. Run **`/checkparam <me>`** once on each job/subjob combination; GearInfo reads the result, saves the difference from its own numbers, and applies it from then on. Run it again after anything that changes them outside gear (merits, Master Levels, job points).
+
+Between updates, gear swaps move each number by the gear's difference. `//gi checkparam` shows the saved corrections; `//gi checkparam clear` removes them for the current job. GearInfo never sends `/checkparam` itself.
 
 ---
 
@@ -158,6 +169,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi show cor` | Toggles hiding COR roll messages in chat |
 | `//gi updategs [true/false]` | Toggles sending info to GearSwap |
 | `//gi dt` | Lists the DT / PDT / MDT / BDT GearInfo reads from each equipped piece |
+| `//gi checkparam [clear]` | Shows (or clears) the Acc / Eva corrections saved from /checkparam for the current job |
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF and STR / DEX / VIT / AGI GearInfo reads from each equipped piece |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |

@@ -476,6 +476,18 @@ windower.register_event('addon command', function(command, ...)
 			end
 			windower.add_to_chat(207, ('GearInfo DT total (items only): DT %d  PDT %d  PDT2 %d  MDT %d  MDT2 %d  BDT %d'):format(t.DT, t.PDT, t.PDT2, t.MDT, t.MDT2, t.BDT))
 			windower.add_to_chat(207, 'Items are read from the gear file; after a parsing fix, run //gi parse to rebuild it.')
+		elseif command:lower() == 'checkparam' then
+			local key = ((player.main_job or '') .. '_' .. (player.sub_job or '')):lower()
+			if sub == 'clear' then
+				if settings.checkparam then settings.checkparam[key] = nil end
+				settings:save('all')
+				log('Cleared /checkparam corrections for ' .. key:upper() .. '.')
+			else
+				local c = checkparam_offsets()
+				log(('%s corrections from /checkparam: Acc %s, off-hand Acc %s, off-hand Att %s, Eva %s. Main Attack %+d and Defense %+d come from the stats packet.'):format(
+					key:upper(), tostring(c.acc or '-'), tostring(c.acc_sub or '-'), tostring(c.att_sub or '-'), tostring(c.eva or '-'),
+					player.attack_offset or 0, player.defense_offset or 0))
+			end
 		elseif command:lower() == 'gear' then
 			list_gear_stats()
 		elseif command:lower() == 'jp' then
@@ -506,6 +518,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dt\'' .. chat_white .. '  --  List the damage taken GearInfo reads from each equipped piece.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi checkparam [clear]\'' .. chat_white .. '  --  Show (or clear) the Acc / Eva corrections saved from your last /checkparam on this job.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi gear\'' .. chat_white .. '  --  List the accuracy, attack, evasion, defense and stats GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (updated each time you zone).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
@@ -637,17 +650,68 @@ function index_gear_item(item)
 	end
 end
 
+-- GearInfo's own combat numbers for a gear stat table (no corrections).
+-- get_player_acc adds base skills, attributes and BLU spell stats into the
+-- table it's given, so attack, evasion and defense are built on one copy.
+function combat_values(stats)
+	local full = deep_copy(stats)
+	local acc = get_player_acc(full)
+	local att = get_player_att(full)
+	return {
+		acc_main = acc.main, acc_sub = acc.sub, acc_range = acc.range > 0 and acc.range or acc.ammo,
+		att_main = att.main, att_sub = att.sub, att_range = att.range > 0 and att.range or att.ammo,
+		eva = get_player_evasion(full), def = get_player_defence(full),
+	}
+end
+
+-- /checkparam corrections, saved per main/sub job (keys lowercase: Windower's
+-- settings library lowercases keys when it loads the file).
+local function job_key()
+	return ((player.main_job or '') .. '_' .. (player.sub_job or '')):lower()
+end
+
+function checkparam_offsets()
+	local all = settings and settings.checkparam
+	return (all and all[job_key()]) or {}
+end
+
+-- When you /checkparam yourself, the game sends messages 712 (main Acc / Att),
+-- 713 (off-hand Acc / Att) and 715 (Evasion / Defense). GearInfo compares them
+-- with its own values in the same gear and keeps the differences.
+windower.register_event('action message', function(actor_id, target_id, actor_index, target_index, message_id, param_1, param_2)
+	if message_id < 712 or message_id > 715 or message_id == 714 then return end
+	local me = windower.ffxi.get_player()
+	if not (me and target_id == me.id and settings and Buffs_inform and player.stats) then return end
+	local ok, err = pcall(function()
+		settings.checkparam = settings.checkparam or {}
+		local key = job_key()
+		local cal = settings.checkparam[key] or {}
+		local c = combat_values(get_equip_stats(check_equipped()))
+		if message_id == 712 then
+			cal.acc = param_1 - c.acc_main
+			if Magic and Magic.debug then Magic.dbg('checkparam main: Acc %d vs GearInfo %d (%+d), Att %d vs GearInfo %d', param_1, c.acc_main, cal.acc, param_2, c.att_main + (player.attack_offset or 0)) end
+		elseif message_id == 713 and c.acc_sub > 0 then
+			cal.acc_sub = param_1 - c.acc_sub
+			cal.att_sub = param_2 - c.att_sub
+			if Magic and Magic.debug then Magic.dbg('checkparam off-hand: Acc %d vs %d (%+d), Att %d vs %d (%+d)', param_1, c.acc_sub, cal.acc_sub, param_2, c.att_sub, cal.att_sub) end
+		elseif message_id == 715 then
+			cal.eva = param_1 - c.eva
+			if Magic and Magic.debug then Magic.dbg('checkparam: Eva %d vs GearInfo %d (%+d), Def %d vs GearInfo %d', param_1, c.eva, cal.eva, param_2, c.def + (player.defense_offset or 0)) end
+			settings:save('all')
+		end
+		settings.checkparam[key] = cal
+	end)
+	if not ok and Magic and Magic.debug then Magic.dbg('checkparam: %s', tostring(err)) end
+end)
+
 -- The server sends your exact main-hand Attack and Defense with each stats
 -- update (0x061). GearInfo works both out for the gear it sees, keeps the
 -- difference, and adds it, so the display matches the server when the
 -- packet arrives and follows gear swaps from there. Called from 0x061.
 function calibrate_attack_defense(server_attack, server_defense)
 	if not (Gear_info and Buffs_inform and player.stats) then return end
-	local stats = get_equip_stats(check_equipped())
-	local full = deep_copy(stats)
-	get_player_acc(full)
-	local att = get_player_att(full).main
-	local def = get_player_defence(full)
+	local c = combat_values(get_equip_stats(check_equipped()))
+	local att, def = c.att_main, c.def
 	player.attack_offset = server_attack - att
 	player.defense_offset = server_defense - def
 	if Magic and Magic.debug then
@@ -868,19 +932,27 @@ function update()
 		if p.show_acc_Stuff or p.show_att_Stuff or p.show_Evasion or p.show_Defence then
 			-- get_player_acc adds base skills, base stats and BLU spell stats into the table
 			-- it's given; attack, evasion and defense need those, so build them on one copy.
-			local full = deep_copy(Gear_info)
-			local acc = get_player_acc(full)
+			local c = combat_values(Gear_info)
+			local cal = checkparam_offsets()
 			if p.show_acc_Stuff then
-				view.acc = {main = acc.main, sub = acc.sub, range = acc.range > 0 and acc.range or acc.ammo}
+				view.acc = {
+					main = c.acc_main + (cal.acc or 0),
+					sub = c.acc_sub > 0 and c.acc_sub + (cal.acc_sub or cal.acc or 0) or 0,
+					range = c.acc_range,
+				}
 			end
 			if p.show_att_Stuff then
-				local a = get_player_att(full)
-				-- Lined up with the server's Attack (see calibrate_attack_defense)
+				-- Main hand lined up with the server's Attack (stats packet); off hand
+				-- with /checkparam if it's been run on this job, else the same offset.
 				local off = player.attack_offset or 0
-				view.att = {main = a.main + off, sub = a.sub > 0 and a.sub + off or 0, range = a.range > 0 and a.range or a.ammo}
+				view.att = {
+					main = c.att_main + off,
+					sub = c.att_sub > 0 and c.att_sub + (cal.att_sub or off) or 0,
+					range = c.att_range,
+				}
 			end
-			if p.show_Evasion then view.eva = get_player_evasion(full) end
-			if p.show_Defence then view.def = get_player_defence(full) + (player.defense_offset or 0) end
+			if p.show_Evasion then view.eva = c.eva + (cal.eva or 0) end
+			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
 		end
 		if p.show_magic then
 			view.magic = Magic.live(current_equip, Gear_info)
