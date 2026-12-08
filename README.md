@@ -13,6 +13,8 @@ GearInfo reads your equipped gear and active buffs (including party BRD songs, C
 2. `//lua load gearinfo`
 3. On first load it scans all your bags and writes `data/<YourCharacter>_data.lua`. Run `//gi parse` again after picking up new gear or changing your Unity rank.
 
+**After updating GearInfo** (`git pull`), run `//lua r gearinfo` and then `//gi parse` once. Item stats are stored in your gear file when they're first read, so fixes to how gear is read only apply after a re-parse.
+
 ---
 
 ## The display
@@ -45,7 +47,7 @@ Acc      1320 / 1290
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
-| **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
+| **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job, + JP, + Manual; zero lines are hidden). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
 ### Display commands
@@ -68,7 +70,7 @@ DW and MA rows only appear when you're dual wielding or using hand-to-hand.
 ```
 Last Cast     Frazzle III
    Enfeebling 762
-   MAcc       1372
+   MAcc       1392
 ```
 
 `//gi show detail` adds the breakdown:
@@ -79,7 +81,8 @@ Last Cast     Frazzle III
    Gear MAcc  +312
    Weapon     +228
    Job        +70
-   Total      1372
+   JP         +20
+   Total      1392
 ```
 
 When one of your spells completes, the server has already confirmed your midcast gear, and your aftercast swap hasn't gone out yet. GearInfo reads your equipment at that moment, so the snapshot shows the exact set the spell used. It works with plain GearSwap, Mote's and Selindrile's includes, or swapping by hand, and nothing in your job files needs to change.
@@ -91,7 +94,10 @@ When one of your spells completes, the server has already confirmed your midcast
 | **Weapon** | Main-hand "Magic Accuracy skill" (1:1 with Magic Accuracy; off-hand doesn't count) |
 | **Buffs** | Indi/Geo-Focus, songs, rolls, etc. |
 | **Job** | Job point gifts, and BLU's Magic Acc. Bonus trait from set spells |
-| **Manual** | `//gi macc #` for anything GearInfo can't see, such as job point categories |
+| **JP** | Job point category ranks (see below) |
+| **Manual** | `//gi macc #` for anything else GearInfo can't see |
+
+If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
 
 Not included: dINT / dMND against the target (enemy stats aren't known).
 
@@ -120,7 +126,7 @@ Categories counted (+1 per rank, shown as **+ JP**):
 
 Run it again to turn it off.
 
-If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
+`//gi dt` lists the damage taken read from each equipped piece, to spot gear that's read wrong.
 
 ---
 
@@ -143,7 +149,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi parse` | Rescans all bags to the gear file |
 | `//gi rank [#]` | Shows or sets your Unity rank |
 | `//gi stp` · `dw` · `ghaste` · `mhaste` · `jahaste` · `dwn` `#` | Manual adjustments to Store TP, Dual Wield, gear / magic / JA haste, and DW needed |
-| `//gi macc #` | Extra Magic Accuracy added to the Last Cast total |
+| `//gi macc #` | Extra Magic Accuracy added to the MAcc and Last Cast totals |
 | `//gi save wstp` · `//gi delete wstp` | Saves or clears the current TP per hit for the "after WS" line |
 | `//gi brd #` · `brd add <name> <#>` · `brd delete <name>` | Party bard song bonus, or saved bards |
 | `//gi cor #` · `cor add <name> <#>` · `cor delete <name>` | Party Phantom Roll bonus, or saved CORs |
