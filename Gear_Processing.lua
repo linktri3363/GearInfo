@@ -154,15 +154,18 @@ function desypher_description(discription_string, item_t)
 	discription_string = string.gsub(discription_string, 'Crit. hit damage', 'Critical hit damage' )
 	discription_string = string.gsub(discription_string, 'Crit. hit rate', 'Critical hit rate' )
 
-	discription_string = string.gsub(discription_string, 'Physical damage taken II', 'PDT_2' )
-	discription_string = string.gsub(discription_string, 'Physical damage taken', 'PDT' )
-	discription_string = string.gsub(discription_string, 'Breath damage taken', 'BDT' )
-	discription_string = string.gsub(discription_string, 'Breath dmg. taken', 'BDT' )
-	discription_string = string.gsub(discription_string, 'Magic damage taken II', 'MDT_2' )
-	discription_string = string.gsub(discription_string, 'Magic damage taken', 'MDT' )
-	discription_string = string.gsub(discription_string, 'Phys. dmg. taken', 'PDT' )
-	discription_string = string.gsub(discription_string, 'Magic dmg. taken', 'MDT' )
-	discription_string = string.gsub(discription_string, 'Damage taken', 'D_T' )
+	-- Damage taken. Descriptions and augments aren't consistent about capitals
+	-- ("Magic Damage taken-2%"), so match either case; the specific kinds must
+	-- be replaced before plain "Damage taken" or they'd be counted as general DT.
+	discription_string = string.gsub(discription_string, '[Pp]hysical [Dd]amage [Tt]aken II', 'PDT_2' )
+	discription_string = string.gsub(discription_string, '[Pp]hysical [Dd]amage [Tt]aken', 'PDT' )
+	discription_string = string.gsub(discription_string, '[Pp]hys%.%s?[Dd]mg%.%s?[Tt]aken', 'PDT' )
+	discription_string = string.gsub(discription_string, '[Bb]reath [Dd]amage [Tt]aken', 'BDT' )
+	discription_string = string.gsub(discription_string, '[Bb]reath [Dd]mg%.%s?[Tt]aken', 'BDT' )
+	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]amage [Tt]aken II', 'MDT_2' )
+	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]amage [Tt]aken', 'MDT' )
+	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]mg%.%s?[Tt]aken', 'MDT' )
+	discription_string = string.gsub(discription_string, '[Dd]amage [Tt]aken', 'D_T' )
 	
 	discription_string = string.gsub(discription_string, 'Weapon skill DEX', 'WS_dex' )
 	

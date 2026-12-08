@@ -151,6 +151,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi dnc` | Toggles whether Haste Samba comes from a main-job DNC |
 | `//gi show cor` | Toggles hiding COR roll messages in chat |
 | `//gi updategs [true/false]` | Toggles sending info to GearSwap |
+| `//gi dt` | Lists the DT / PDT / MDT / BDT GearInfo reads from each equipped piece |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi debug` | Toggles buff-tracking debug output |

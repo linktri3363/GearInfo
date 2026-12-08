@@ -454,6 +454,28 @@ windower.register_event('addon command', function(command, ...)
 		elseif command:lower() == 'debug' and sub == 'magic' then
 			Magic.debug = not Magic.debug
 			log('Magic debug = '..tostring(Magic.debug)..(Magic.debug and ' (skill updates, job point packets and each cast are printed in chat)' or ''))
+		elseif command:lower() == 'dt' then
+			-- Per-piece damage taken, to find items that are parsed wrong
+			local order = {'main','sub','range','ammo','head','neck','left_ear','right_ear','body','hands','left_ring','right_ring','back','waist','legs','feet'}
+			local equip = check_equipped()
+			local t = {DT = 0, PDT = 0, PDT2 = 0, MDT = 0, MDT2 = 0, BDT = 0}
+			for _, slot in ipairs(order) do
+				local item = equip[slot]
+				if type(item) == 'table' and item.en and item.en ~= '' then
+					local parts = {}
+					for _, k in ipairs({'DT','PDT','PDT2','MDT','MDT2','BDT'}) do
+						if tonumber(item[k]) and item[k] ~= 0 then
+							parts[#parts + 1] = k .. ' ' .. item[k]
+							t[k] = t[k] + item[k]
+						end
+					end
+					if #parts > 0 then
+						windower.add_to_chat(207, ('GearInfo DT: %s  %s  [%s]'):format(slot, item.en, table.concat(parts, ', ')))
+					end
+				end
+			end
+			windower.add_to_chat(207, ('GearInfo DT total (items only): DT %d  PDT %d  PDT2 %d  MDT %d  MDT2 %d  BDT %d'):format(t.DT, t.PDT, t.PDT2, t.MDT, t.MDT2, t.BDT))
+			windower.add_to_chat(207, 'Items are read from the gear file; after a parsing fix, run //gi parse to rebuild it.')
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
 		elseif command:lower() == 'debug' then
@@ -486,6 +508,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank\'' .. chat_white .. '   --  Shows current unity rank setting.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dt\'' .. chat_white .. '  --  List the damage taken GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (updated each time you zone).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
