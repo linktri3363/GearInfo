@@ -124,6 +124,8 @@ function options_load()
 		local worn = check_equipped()
 		get_player_skill_in_gear(worn)
 		Magic.refresh_base(worn)
+		-- Job point category ranks: ask the server once things have settled.
+		coroutine.schedule(Magic.request_jp, 5)
 		initialize_packet_parsing()
 	end
 	
@@ -455,7 +457,12 @@ windower.register_event('addon command', function(command, ...)
 			Magic.debug = not Magic.debug
 			log('Magic debug = '..tostring(Magic.debug)..(Magic.debug and ' (skill updates, job point packets and each cast are printed in chat)' or ''))
 		elseif command:lower() == 'jp' then
-			Magic.print_jp()
+			if sub == 'refresh' then
+				Magic.request_jp()
+				log('Requested job point details from the server.')
+			else
+				Magic.print_jp()
+			end
 		elseif command:lower() == 'debug' then
 			if debug_mode == false then
 				debug_mode = true
@@ -486,7 +493,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank\'' .. chat_white .. '   --  Shows current unity rank setting.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (open Status > Job Points to update them).')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (//gi jp refresh asks the server again).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')

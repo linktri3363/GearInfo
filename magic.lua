@@ -85,6 +85,22 @@ windower.register_event('incoming chunk', function(id, data)
     if changed then settings:save('all') end
 end)
 
+-- Ask the server for job point details (packet 0x0C0, header only: id 0xC0,
+-- size 1 x 4 bytes). The client normally sends this itself at some point; the
+-- server answers with 0x08D. Sent once after load and by //gi jp refresh.
+function Magic.request_jp()
+    local info = windower.ffxi.get_info()
+    if not (info and info.logged_in and windower.ffxi.get_player()) then return end
+    windower.packets.inject_outgoing(0x0C0, string.char(0xC0, 0x02, 0x00, 0x00))
+    dbg('requested job point details (0x0C0)')
+end
+
+windower.register_event('outgoing chunk', function(id, data, modified, injected)
+    if id == 0x0C0 and not injected then
+        dbg('client sent its own job point request (0x0C0)')
+    end
+end)
+
 function Magic.print_jp()
     local store = jp_store() or {}
     local any = false

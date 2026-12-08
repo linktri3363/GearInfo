@@ -99,7 +99,7 @@ Not included: dINT / dMND against the target (enemy stats aren't known).
 
 ### Job point categories
 
-Job point gifts come from total job points spent, which Windower reports. Category ranks (what you choose in the Job Points menu) aren't reported, so GearInfo reads them from the game's job point packet and saves them per character. The game sends that packet when you open **Status > Job Points**, so open it once on each job; after that the ranks are remembered.
+Job point gifts come from total job points spent, which Windower reports. Category ranks (what you choose in the Job Points menu) aren't reported, so GearInfo asks the server for them a few seconds after it loads (the same request the client makes, packet 0x0C0) and reads the reply (0x08D). Ranks for every job come back at once and are saved per character. `//gi jp refresh` asks again, e.g. after spending job points.
 
 Categories counted (+1 per rank, shown as **+ JP**):
 
@@ -115,7 +115,7 @@ Categories counted (+1 per rank, shown as **+ JP**):
 
 `//gi debug magic` prints, in chat:
 - each skill update: reported skill, gear skill, and the base skill worked out from them
-- each job point packet: every category rank for your current job, and what was saved
+- each job point request and reply: every category rank for your current job, and what was saved
 - each cast: the full breakdown, the gear in every slot, and the equip request / confirmation counts
 
 Run it again to turn it off.
@@ -152,6 +152,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi show cor` | Toggles hiding COR roll messages in chat |
 | `//gi updategs [true/false]` | Toggles sending info to GearSwap |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
+| `//gi jp refresh` | Asks the server for job point details again |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi debug` | Toggles buff-tracking debug output |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
