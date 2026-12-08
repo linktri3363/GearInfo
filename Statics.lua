@@ -55,7 +55,6 @@ Gear_info = T{}
 member_table = T{}
 seen_0x063_type9 = false
 delay_0x063_v9 = false
-debug_mode = false
 party_from_packet = {}
 
 _ExtraData = {

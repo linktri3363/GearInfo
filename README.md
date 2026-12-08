@@ -160,6 +160,5 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi dt` | Lists the DT / PDT / MDT / BDT GearInfo reads from each equipped piece |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
-| `//gi debug` | Toggles buff-tracking debug output |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
 | `//gi help` | Lists commands in game |

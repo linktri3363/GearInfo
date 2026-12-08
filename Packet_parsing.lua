@@ -98,7 +98,6 @@ function check_these_buffs(x, y)
 				new_buffs[n].matched = true
 				old_buffs[i].matched = true
 				new_buffs[n].time_diff = new.time - old.time
-				if debug_mode then notice(new_buffs[n].name..' time difference ' ..new_buffs[n].time_diff) end
 				break
 			end			
 		end
@@ -128,21 +127,16 @@ function check_these_buffs(x, y)
 				if i ~= j then
 					if new_buffs[i] and new_buffs[j] then
 						if not buffs_to_ignore:contains(new_buffs[i].id) and not buffs_to_ignore:contains(new_buffs[j].id) then
-							if debug_mode then print(new_buffs[j].name .. ' matched #1') end
 							if new_buffs[i].matched and new_buffs[j].matched then
-								if debug_mode then print(new_buffs[j].name .. ' matched #2') end
 								if math.abs(new_buffs[i].time_diff - new_buffs[j].time_diff) <= 1 then
 									matched_time_Diff = matched_time_Diff + new_buffs[i].time_diff
 									increment = increment + 1
 									time_match = true
-									if debug_mode then print(new_buffs[j].name .. ' matched #3') end
 								else
 									if new_buffs[i].time_diff - new_buffs[j].time_diff < -1 and not buffs_to_ignore:contains(new_buffs[i].id) and not buffs_to_ignore:contains(new_buffs[j].id) then
 										new_buffs[j].not_matched = true
-										if debug_mode then print(new_buffs[j].name .. ' not matched <') end
 									elseif new_buffs[i].time_diff - new_buffs[j].time_diff > 1 and not buffs_to_ignore:contains(new_buffs[i].id) and not buffs_to_ignore:contains(new_buffs[j].id) then
 										new_buffs[i].not_matched = true
-										if debug_mode then print(new_buffs[i].name .. ' not matched >') end
 									end
 									time_match = false
 								end
@@ -160,18 +154,15 @@ function check_these_buffs(x, y)
 			if new_buffs[i].not_matched and not buffs_to_ignore:contains(new_buffs[i].id) then
 				no_match_increment = no_match_increment + 1
 				time_match = false
-				if debug_mode then print(new_buffs[i].name .. ' not matched') end
 			end
 		end
 	end
 	
 	if time_match then
-		if debug_mode then print('All times matched') end
 		-- all buffs have matched and time increases are all the same, assume a buff dropped or there was a time shift to all buffs
 		for n,new in pairs(new_buffs) do
 			for i,old in pairs(_ExtraData.player.buff_details) do
 				if old.id == new.id and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) and not old.time_added and not new.time_added then
-					if debug_mode then print(new_buffs[n].name .. ' increased time by ' .. new_buffs[n].time_diff) end
 					_ExtraData.player.buff_details[i].time = _ExtraData.player.buff_details[i].time + new_buffs[n].time_diff
 					_ExtraData.player.buff_details[i].time_added = true
 					new_buffs[n].time_added = true
@@ -183,11 +174,9 @@ function check_these_buffs(x, y)
 		if no_match_increment < 2 and (table.length(new_buffs) - no_match_increment) > 1 then
 			-- all buffs have matched and time increases are all the same EXEPT 1, 
 			-- assume we changed a floor or used a waypoint and all the old buffs had a time shift
-			if debug_mode then print('1 new unmatched buff') end
 			for n,new in pairs(new_buffs) do
 				for i,old in pairs(_ExtraData.player.buff_details) do
 					if old.id == new.id and not new.not_matched and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) and not old.time_added and not new.time_added then
-						if debug_mode then print(new_buffs[n].name .. ' increased time by ' .. new_buffs[n].time_diff) end
 						_ExtraData.player.buff_details[i].time = _ExtraData.player.buff_details[i].time + new_buffs[n].time_diff
 						_ExtraData.player.buff_details[i].time_added = true
 						new_buffs[n].time_added = true
@@ -196,7 +185,6 @@ function check_these_buffs(x, y)
 				end
 			end
 		else
-			if debug_mode then print('no match') end
 			-- nothing has matched, even if there was a time delay, there was too many discrepencies
 		end
 	end
@@ -256,9 +244,6 @@ parse.i[0x063] = function (data)
                 for i,old in pairs(_ExtraData.player.buff_details) do
                     -- Find unchanged buffs
                     if old.id == new.id and math.abs(old.time-new.time) < 1 and not old.matched_exactly then
-						if debug_mode and (newbuffs[n].name == 'Haste' or newbuffs[n].name == 'March') then
-							notice('Exact match '..newbuffs[n].name..' ' ..old.time .. ' - ' .. new.time .. ' = ' .. math.abs(old.time-new.time) )
-						end
 						local temp_time = newbuffs[n].time
 						local temp_date = newbuffs[n].date
 						table.reassign(newbuffs[n],_ExtraData.player.buff_details[i])
@@ -292,9 +277,6 @@ parse.i[0x063] = function (data)
                     for i,old in pairs(_ExtraData.player.buff_details) do
                         -- Buffs can be overwritten
                         if old.id == new.id and not (old.matched_exactly or old.matched_imprecisely) then
-							if debug_mode and (newbuffs[n].name == 'Haste' or newbuffs[n].name == 'March') then
-								notice('Overwrite '..newbuffs[n].name..' ' ..old.time .. ' - ' .. new.time .. ' = ' .. math.abs(old.time-new.time) )
-							end
                             newbuffs[n].matched_imprecisely = true
                             _ExtraData.player.buff_details[i].matched_imprecisely = true
 							_ExtraData.player.buff_details[i]['reported'] = false

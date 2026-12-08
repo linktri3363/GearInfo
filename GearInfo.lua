@@ -479,12 +479,7 @@ windower.register_event('addon command', function(command, ...)
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
 		elseif command:lower() == 'debug' then
-			if debug_mode == false then
-				debug_mode = true
-			else
-				debug_mode = false
-			end
-			log('Toggled Debug Mode to '..tostring(debug_mode))
+			log('Use //gi debug magic for debug output.')
 		elseif command:lower() == 'help' then
 			
 			local chat_purple = string.char(0x1F, 200)
@@ -555,7 +550,6 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi help\'' .. chat_white .. '  --  This command or any mistakes will show this menu.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi updategs'.. chat_white ..' or ' .. chat_l_blue .. 'ugs\'' .. chat_white .. '  --  toggle Send info to GearSwap for use, Can add true / false')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi update\'' .. chat_white .. '  --  forces 1 update to gearswap')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug\'' .. chat_white .. '  --  toggle debug mode')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi r'.. chat_white ..' or ' .. chat_l_blue .. 'reload\'' .. chat_white .. '  --  Reload addon GearInfo.')
 			windower.add_to_chat(6, ' ')
 
