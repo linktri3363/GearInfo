@@ -86,7 +86,7 @@ When one of your spells completes, the server has already confirmed your midcast
 
 | Breakdown line | Source |
 |---|---|
-| **Skill** | The spell's magic skill: your base skill plus skill from gear and augments, including item level weapons' skill bonuses (which the game applies but doesn't show in your skill menu). Songs also show your instrument skill; Geomancy shows Handbell if one is equipped |
+| **Skill** | The spell's magic skill: your base skill plus skill from gear, weapons and augments. Songs also show your instrument skill; Geomancy shows Handbell if one is equipped |
 | **Gear MAcc** | Magic Accuracy from gear, augments and set bonuses |
 | **Weapon** | Main-hand "Magic Accuracy skill" (1:1 with Magic Accuracy; off-hand doesn't count) |
 | **Buffs** | Indi/Geo-Focus, songs, rolls, etc. |
