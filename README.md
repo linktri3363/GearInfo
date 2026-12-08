@@ -56,7 +56,7 @@ Acc      1320 / 1290
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
-| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `magic`, `cast`, or `all` |
+| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `magic`, `cast`, `detail` (Last Cast breakdown), or `all` |
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.
@@ -67,18 +67,26 @@ DW and MA rows only appear when you're dual wielding or using hand-to-hand.
 
 ```
 Last Cast     Frazzle III
-   Enfeebling 572 (500 + 72 gear)
+   Enfeebling 762
+   MAcc       1372
+```
+
+`//gi show detail` adds the breakdown:
+
+```
+Last Cast     Frazzle III
+   Enfeebling 762 (500 + 262 gear)
    Gear MAcc  +312
    Weapon     +228
    Job        +70
-   Total      1182
+   Total      1372
 ```
 
 When one of your spells completes, the server has already confirmed your midcast gear, and your aftercast swap hasn't gone out yet. GearInfo reads your equipment at that moment, so the snapshot shows the exact set the spell used. It works with plain GearSwap, Mote's and Selindrile's includes, or swapping by hand, and nothing in your job files needs to change.
 
-| Line | Source |
+| Breakdown line | Source |
 |---|---|
-| **Skill** | The spell's magic skill: your base skill plus skill from gear and augments. Songs also show your instrument skill; Geomancy shows Handbell if one is equipped |
+| **Skill** | The spell's magic skill: your base skill plus skill from gear and augments, including item level weapons' skill bonuses (which the game applies but doesn't show in your skill menu). Songs also show your instrument skill; Geomancy shows Handbell if one is equipped |
 | **Gear MAcc** | Magic Accuracy from gear, augments and set bonuses |
 | **Weapon** | Main-hand "Magic Accuracy skill" (1:1 with Magic Accuracy; off-hand doesn't count) |
 | **Buffs** | Indi/Geo-Focus, songs, rolls, etc. |

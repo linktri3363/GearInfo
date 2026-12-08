@@ -305,6 +305,9 @@ windower.register_event('addon command', function(command, ...)
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
+			elseif sub == 'detail' then
+				settings.player.cast_detail = not settings.player.cast_detail
+				log('Show Last Cast breakdown = '..tostring(settings.player.cast_detail))
 			elseif sub == 'cast' then
 				settings.player.show_cast = not settings.player.show_cast
 				log('Show last cast magic accuracy = '..tostring(settings.player.show_cast))
@@ -510,6 +513,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'              \'def\'' .. chat_white .. '  --  Toggle hide Defence Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'magic\'' .. chat_white .. '  --  Toggle Magic Accuracy and Magic Atk. Bonus.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'cast\'' .. chat_white .. '  --  Toggle the last-cast magic accuracy snapshot.')
+			windower.add_to_chat(6, chat_l_blue..	'              \'detail\'' .. chat_white .. '  --  Toggle the Last Cast breakdown (gear, weapon, job...).')
 			windower.add_to_chat(6, chat_l_blue..	'              \'att\'' .. chat_white .. '  --  Toggle hide Attack Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'stp\'' .. chat_white .. '  --  Toggle hide Store TP.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'dw\'' .. chat_white .. '  --  Toggle hide DW Calculations.')
@@ -814,6 +818,7 @@ function update()
 
 		if p.show_cast and Magic.last and Magic.last.job == player.main_job then
 			view.cast = Magic.last
+			view.cast_detail = p.cast_detail
 		end
 
 		Display:render(view)

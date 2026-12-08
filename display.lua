@@ -289,22 +289,23 @@ function Display:render(view)
         local title = cs(COL.text, c.spell)
         if c.unconfirmed then title = title .. SEP .. cs(COL.warn, 'midcast gear not on yet') end
         row('Last Cast', title)
+        local detail = view.cast_detail
         for _, sk in ipairs(c.skills) do
             local v = cs(COL.text, sk.total)
-            if sk.gear ~= 0 then
+            if detail and sk.gear ~= 0 then
                 v = v .. cs(COL.dim, (' (%d + %d gear)'):format(sk.base, sk.gear))
             end
             sub('Cast', sk.name, v)
         end
         local function plus(name, n)
-            if n ~= 0 then sub('Cast', name, cs(COL.text, ('%+d'):format(n))) end
+            if detail and n ~= 0 then sub('Cast', name, cs(COL.text, ('%+d'):format(n))) end
         end
         plus('Gear MAcc', c.gear_macc)
         plus('Weapon', c.weapon)
         plus('Buffs', c.buffs)
         plus('Job', c.job_bonus)
         plus('Manual', c.manual)
-        sub('Cast', 'Total', cs(COL.good, c.total))
+        sub('Cast', detail and 'Total' or 'MAcc', cs(COL.good, c.total))
     end
 
     if (show.eva and view.eva) or (show.def and view.def) then

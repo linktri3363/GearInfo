@@ -621,8 +621,10 @@ function get_player_skill_in_gear(equip)
 		for slot ,item in pairs(equip) do
 			if slot == 'main' or slot == 'sub' or slot == 'range' or slot == 'ammo' then
 				if item.category == 'Weapon' then
-					if item.damage == nil then
-						if item.item_level == nil then
+					-- Item level weapons' own skill bonuses aren't in the reported skill (the game
+					-- hides them), so only other weapons' bonuses are taken out.
+					do
+						if item.item_level == nil or item.item_level < 100 then
 							for stat_key, value in pairs(item) do
 								if skills:contains(stat_key) then
 									str = string.gsub(stat_key, ' skill', '')

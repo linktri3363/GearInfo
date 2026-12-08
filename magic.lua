@@ -95,14 +95,27 @@ local function item_description(id)
     return desc_cache[id]
 end
 
+local WEAPON_SLOTS = {main = true, sub = true, range = true, ammo = true}
+
+-- Item level weapons' own skill bonuses are applied by the game but never
+-- shown in your skill totals (so they can't unlock weapon skills early).
+function Magic.hidden_weapon_skill(slot, item)
+    if not WEAPON_SLOTS[slot] then return false end
+    local r = res.items[item.id]
+    return r and r.item_level ~= nil and r.item_level > 99
+end
+
 -- Magic skill (and main-hand Magic Accuracy skill) from equipped gear,
--- read from item descriptions and augments.
-function Magic.gear_skills(equip)
+-- read from item descriptions and augments. With visible_only, skips the
+-- hidden item level weapon bonuses (used to work out base skill).
+function Magic.gear_skills(equip, visible_only)
     local out = {}
     for slot, item in pairs(equip or {}) do
         if type(item) == 'table' and item.id and item.id ~= 0 then
             local s = {}
-            scan(item_description(item.id), s)
+            if not (visible_only and Magic.hidden_weapon_skill(slot, item)) then
+                scan(item_description(item.id), s)
+            end
             if type(item.augments) == 'table' then
                 for _, aug in pairs(item.augments) do
                     if type(aug) == 'string' then scan(aug, s) end
@@ -124,11 +137,12 @@ function Magic.gear_skills(equip)
     return out
 end
 
--- The server reports skill including gear. Called whenever a skill update
--- arrives (and at load) with the gear worn at that moment.
+-- The game reports skill including gear, except item level weapons' own
+-- bonuses. Called whenever a skill update arrives (and at load) with the
+-- gear worn at that moment.
 function Magic.refresh_base(equip)
     if not (player and player.skills) then return end
-    local gear = Magic.gear_skills(equip)
+    local gear = Magic.gear_skills(equip, true)
     for _, k in ipairs(MAGIC_KEYS) do
         if player.skills[k] then
             Magic.base[k] = math.max(0, player.skills[k] - (gear[k] or 0))
