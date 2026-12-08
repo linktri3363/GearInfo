@@ -31,7 +31,7 @@ Magic.dbg = dbg
 -- The game sends your category ranks in packet 0x08D: 4-byte entries of
 -- [uint16 category id][uint16, rank in the top 6 bits]. Category id =
 -- job id * 0x20 + category index (IDs from LandSandBoat's job_points.yaml).
--- Ranks are saved per character, so they only need to be seen once per job.
+-- Ranks are saved per character, so they're known even right after a reload.
 -- ---------------------------------------------------------------------------
 local JP_CATEGORIES = {
     [0x063] = {job = 'WHM', stat = 'macc'},   -- Magic Accuracy Bonus, +1 per rank
@@ -85,20 +85,11 @@ windower.register_event('incoming chunk', function(id, data)
     if changed then settings:save('all') end
 end)
 
--- Ask the server for job point details (packet 0x0C0, header only: id 0xC0,
--- size 1 x 4 bytes). The client normally sends this itself at some point; the
--- server answers with 0x08D. Sent once after load and by //gi jp refresh.
-function Magic.request_jp()
-    local info = windower.ffxi.get_info()
-    if not (info and info.logged_in and windower.ffxi.get_player()) then return end
-    windower.packets.inject_outgoing(0x0C0, string.char(0xC0, 0x02, 0x00, 0x00))
-    dbg('requested job point details (0x0C0)')
-end
-
-windower.register_event('outgoing chunk', function(id, data, modified, injected)
-    if id == 0x0C0 and not injected then
-        dbg('client sent its own job point request (0x0C0)')
-    end
+-- The client requests job point details itself when you zone, and job
+-- points can only be spent in the Mog House, so every change arrives on the
+-- next zone. GearInfo only listens; it never sends the request.
+windower.register_event('outgoing chunk', function(id)
+    if id == 0x0C0 then dbg('client requested job point details (0x0C0)') end
 end)
 
 function Magic.print_jp()
@@ -112,7 +103,7 @@ function Magic.print_jp()
         end
     end
     if not any then
-        windower.add_to_chat(207, 'GearInfo JP: no job point categories seen yet. Open Status > Job Points to send them.')
+        windower.add_to_chat(207, 'GearInfo JP: no job point categories seen yet. They arrive the next time you zone.')
     end
 end
 
