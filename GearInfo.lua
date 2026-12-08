@@ -476,6 +476,8 @@ windower.register_event('addon command', function(command, ...)
 			end
 			windower.add_to_chat(207, ('GearInfo DT total (items only): DT %d  PDT %d  PDT2 %d  MDT %d  MDT2 %d  BDT %d'):format(t.DT, t.PDT, t.PDT2, t.MDT, t.MDT2, t.BDT))
 			windower.add_to_chat(207, 'Items are read from the gear file; after a parsing fix, run //gi parse to rebuild it.')
+		elseif command:lower() == 'gear' then
+			list_gear_stats()
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
 		elseif command:lower() == 'debug' then
@@ -504,6 +506,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dt\'' .. chat_white .. '  --  List the damage taken GearInfo reads from each equipped piece.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi gear\'' .. chat_white .. '  --  List the accuracy, attack, evasion, defense and stats GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (updated each time you zone).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
@@ -632,6 +635,50 @@ function index_gear_item(item)
 		gear_index[item.id] = gear_index[item.id] or {}
 		table.insert(gear_index[item.id], item)
 	end
+end
+
+-- The server sends your exact main-hand Attack and Defense with each stats
+-- update (0x061). GearInfo works both out for the gear it sees, keeps the
+-- difference, and adds it, so the display matches the server when the
+-- packet arrives and follows gear swaps from there. Called from 0x061.
+function calibrate_attack_defense(server_attack, server_defense)
+	if not (Gear_info and Buffs_inform and player.stats) then return end
+	local stats = get_equip_stats(check_equipped())
+	local full = deep_copy(stats)
+	get_player_acc(full)
+	local att = get_player_att(full).main
+	local def = get_player_defence(full)
+	player.attack_offset = server_attack - att
+	player.defense_offset = server_defense - def
+	if Magic and Magic.debug then
+		Magic.dbg('Attack: GearInfo %d, server %d, offset %+d | Defense: GearInfo %d, server %d, offset %+d',
+			att, server_attack, player.attack_offset, def, server_defense, player.defense_offset)
+	end
+end
+
+-- Per-piece accuracy, attack, evasion and defense, to find misread gear
+function list_gear_stats()
+	local order = {'main','sub','range','ammo','head','neck','left_ear','right_ear','body','hands','left_ring','right_ring','back','waist','legs','feet'}
+	local keys = {'Accuracy','Attack','Evasion','DEF','STR','DEX','VIT','AGI'}
+	local equip = check_equipped()
+	local t = {}
+	for _, slot in ipairs(order) do
+		local item = equip[slot]
+		if type(item) == 'table' and item.en and item.en ~= '' then
+			local parts = {}
+			for _, k in ipairs(keys) do
+				local v = tonumber(item[k])
+				if v and v ~= 0 then
+					parts[#parts + 1] = k .. ' ' .. v
+					t[k] = (t[k] or 0) + v
+				end
+			end
+			windower.add_to_chat(207, ('GearInfo gear: %s  %s  [%s]'):format(slot, item.en, table.concat(parts, ', ')))
+		end
+	end
+	local tot = {}
+	for _, k in ipairs(keys) do tot[#tot + 1] = k .. ' ' .. (t[k] or 0) end
+	windower.add_to_chat(207, 'GearInfo gear total (items only, no set bonuses): ' .. table.concat(tot, '  '))
 end
 
 function deep_copy(t)
@@ -828,10 +875,12 @@ function update()
 			end
 			if p.show_att_Stuff then
 				local a = get_player_att(full)
-				view.att = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
+				-- Lined up with the server's Attack (see calibrate_attack_defense)
+				local off = player.attack_offset or 0
+				view.att = {main = a.main + off, sub = a.sub > 0 and a.sub + off or 0, range = a.range > 0 and a.range or a.ammo}
 			end
 			if p.show_Evasion then view.eva = get_player_evasion(full) end
-			if p.show_Defence then view.def = get_player_defence(full) end
+			if p.show_Defence then view.def = get_player_defence(full) + (player.defense_offset or 0) end
 		end
 		if p.show_magic then
 			view.magic = Magic.live(current_equip, Gear_info)

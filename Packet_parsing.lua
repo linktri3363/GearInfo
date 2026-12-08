@@ -87,6 +87,7 @@ parse.i[0x061] = function (data)
 			end
 			Magic.dbg('server Attack %d, Defense %d', player.server_attack, player.server_defense)
 		end
+		calibrate_attack_defense(player.server_attack, player.server_defense)
 	end)
 	if not ok and Magic and Magic.debug then Magic.dbg('stat packet: %s', tostring(err)) end
 end
