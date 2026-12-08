@@ -43,6 +43,12 @@ local JP_CATEGORIES = {
     [0x2A5] = {job = 'GEO', stat = 'macc'},
 }
 
+-- Windower's settings library lowercases keys when it loads the file, so
+-- keys are stored lowercase ("rdm_macc") to be found again after a reload.
+local function jp_key(job, stat)
+    return job:lower() .. '_' .. stat
+end
+
 local function jp_store()
     if not settings then return nil end
     settings.jp = settings.jp or {}
@@ -53,7 +59,7 @@ end
 function Magic.jp_rank(stat)
     local store = jp_store()
     local job = player and player.main_job
-    return (store and job and tonumber(store[job .. '_' .. stat])) or 0
+    return (store and job and tonumber(store[jp_key(job, stat)])) or 0
 end
 
 windower.register_event('incoming chunk', function(id, data)
@@ -74,7 +80,7 @@ windower.register_event('incoming chunk', function(id, data)
         end
         local known = JP_CATEGORIES[cat]
         if known and store and rank <= 20 then
-            local key = known.job .. '_' .. known.stat
+            local key = jp_key(known.job, known.stat)
             if tonumber(store[key]) ~= rank then
                 store[key] = rank
                 changed = true
@@ -96,7 +102,7 @@ function Magic.print_jp()
     local store = jp_store() or {}
     local any = false
     for _, c in pairs(JP_CATEGORIES) do
-        local key = c.job .. '_' .. c.stat
+        local key = jp_key(c.job, c.stat)
         if store[key] then
             any = true
             windower.add_to_chat(207, ('GearInfo JP: %s %s rank %s'):format(c.job, c.stat == 'macc' and 'Magic Accuracy' or 'Magic Atk. Bonus', tostring(store[key])))
