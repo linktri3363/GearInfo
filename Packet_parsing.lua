@@ -58,7 +58,37 @@ parse.i[0x061] = function (data)
 		MND = data:unpack('H',0x1F), 
 		CHR = data:unpack('H',0x21) 
 	} 
-	--notice('Player stat update | agi = '..player.stats.AGI)
+	-- The server's added amount per stat (0x22-0x2E, signed) covers gear, BLU
+	-- spells, buffs, food and anything GearInfo doesn't model. Keep the part
+	-- GearInfo doesn't already count, so its totals match the server's when
+	-- this packet arrives and follow gear swaps from there.
+	local function signed(v) return v >= 32768 and v - 65536 or v end
+	local added = {}
+	for i, stat in ipairs({'STR','DEX','VIT','AGI','INT','MND','CHR'}) do
+		added[stat] = signed(data:unpack('H', 0x23 + (i - 1) * 2))
+	end
+	player.stats_added = added
+	player.server_attack = data:unpack('H', 0x31)
+	player.server_defense = data:unpack('H', 0x33)
+	local ok, err = pcall(function()
+		local zero = {STR = 0, DEX = 0, VIT = 0, AGI = 0, INT = 0, MND = 0, CHR = 0}
+		local gear = get_equip_stats(check_equipped())
+		local blu = (player.main_job == 'BLU') and get_blue_mage_stats_from_equipped_spells(table.copy(zero)) or zero
+		local other = {}
+		for stat in pairs(zero) do
+			other[stat] = added[stat] - (gear[stat] or 0) - (blu[stat] or 0) - ((Buffs_inform and Buffs_inform[stat]) or 0)
+		end
+		player.stats_other = other
+		if Magic and Magic.debug then
+			for _, stat in ipairs({'STR','DEX','VIT','AGI'}) do
+				Magic.dbg('%s: base %d + server added %d = %d | gear %d, BLU %d, buffs %d, other %d',
+					stat, player.stats[stat], added[stat], player.stats[stat] + added[stat],
+					gear[stat] or 0, blu[stat] or 0, (Buffs_inform and Buffs_inform[stat]) or 0, other[stat])
+			end
+			Magic.dbg('server Attack %d, Defense %d', player.server_attack, player.server_defense)
+		end
+	end)
+	if not ok and Magic and Magic.debug then Magic.dbg('stat packet: %s', tostring(err)) end
 end
 
 parse.i[0x062] = function (data)

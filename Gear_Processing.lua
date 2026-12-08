@@ -402,6 +402,14 @@ function get_player_acc(stat_table)
 			end	
 		end
 	end
+	-- Stat bonuses the server applies that GearInfo doesn't model (see 0x061)
+	if player.stats_other then
+		for stat, value in pairs(player.stats_other) do
+			if stat_table[stat] then
+				stat_table[stat] = stat_table[stat] + value
+			end
+		end
+	end
 
 	
 	stat_table = get_blue_mage_stats_from_equipped_spells(stat_table)
@@ -566,7 +574,7 @@ function get_player_evasion(stat_table)
 	--stat_table = get_blue_mage_stats_from_equipped_spells(stat_table)
 	
 	--notice(stat_table['AGI'] .. ' | ' .. stat_table['Evasion skill'] .. ' | ' .. eva_from_skill(stat_table['Evasion skill'] ) .. ' | ' .. get_player_eva_from_job().. ' | ' .. stat_table['Evasion'])
-	local evasion = math.floor( stat_table['AGI']/2 ) + ( eva_from_skill(stat_table['Evasion skill'] ) ) + ( get_player_eva_from_job() + stat_table['Evasion'])
+	local evasion = math.floor( (stat_table['AGI'] + Buffs_inform['AGI'])/2 ) + ( eva_from_skill(stat_table['Evasion skill'] ) ) + ( get_player_eva_from_job() + stat_table['Evasion'])
 	return evasion
 end
 
