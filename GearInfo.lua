@@ -810,10 +810,7 @@ function update()
 			if p.show_Defence then view.def = get_player_defence(full) end
 		end
 		if p.show_magic then
-			view.magic = {
-				macc = (Gear_info['Magic Accuracy'] or 0) + (Buffs_inform['Magic Accuracy'] or 0),
-				mab  = (Gear_info['Magic Atk. Bonus'] or 0) + (Buffs_inform['Magic Atk. Bonus'] or 0),
-			}
+			view.magic = Magic.live(current_equip, Gear_info)
 		end
 
 		if p.show_cast and Magic.last and Magic.last.job == player.main_job then

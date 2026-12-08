@@ -178,6 +178,62 @@ function Magic.from_job()
     return total
 end
 
+-- Magic Atk. Bonus trait: tier values (BG Wiki; BLM99 = 40, RDM99 = 28)
+local MAB_TIERS = {20, 24, 28, 32, 36, 40}
+local MAB_LEVELS = {BLM = {10, 30, 50, 70, 84, 91}, RDM = {20, 40, 86}}
+
+local function mab_tier(job, level)
+    local tier = 0
+    for i, lv in ipairs(MAB_LEVELS[job] or {}) do
+        if (level or 0) >= lv then tier = i end
+    end
+    return tier
+end
+
+local function job_points(job)
+    if player.job_points and job and player.job_points[job:lower()] then
+        return player.job_points[job:lower()].jp_spent or 0
+    end
+    return 0
+end
+
+-- MAB from job traits (main or sub, whichever is higher: same traits don't
+-- stack) and job point gifts.
+function Magic.mab_from_job()
+    local job = player.main_job
+    local tier = math.max(mab_tier(job, player.main_job_level), mab_tier(player.sub_job, player.sub_job_level))
+    if job == 'BLU' then
+        -- 8 trait points per tier from set spells, +1 tier each from the 100 / 1200 JP gifts
+        local points = 0
+        local ok, data = pcall(windower.ffxi.get_mjob_data)
+        if ok and data and data.spells then
+            for _, id in pairs(data.spells) do
+                local sp = Blu_spells[id]
+                if sp and type(sp.trait) == 'string' and sp.trait:find('Magic Atk') then
+                    points = points + (sp.points or 0)
+                end
+            end
+        end
+        if points >= 8 then
+            local jp = job_points(job)
+            local blu = math.min(4, math.floor(points / 8)) + (jp >= 1200 and 2 or jp >= 100 and 1 or 0)
+            tier = math.max(tier, math.min(6, blu))
+        end
+    end
+    local total = tier > 0 and MAB_TIERS[tier] or 0
+    local jp = job_points(job)
+    if Gifts[job] and Gifts[job]['Gifts'] then
+        for threshold, gift in pairs(Gifts[job]['Gifts']) do
+            if threshold <= jp then
+                for name, value in pairs(gift) do
+                    if name == 'Magic Attack Bonus' then total = total + value end
+                end
+            end
+        end
+    end
+    return total
+end
+
 -- ---------------------------------------------------------------------------
 -- Snapshot
 -- ---------------------------------------------------------------------------
@@ -200,17 +256,11 @@ local function spell_skills(spell, equip)
     return list
 end
 
-function Magic.snapshot(spell_id, unconfirmed)
-    local spell = res.spells[spell_id]
-    if not spell or spell.type == 'Trust' then return end
-    local equip = check_equipped()
+-- Magic accuracy for the given skill keys in the given gear.
+function Magic.compute(keys, equip, stats)
     local gear = Magic.gear_skills(equip)
-    local stats = get_equip_stats(equip)
-
-    local snap = {
-        spell = spell.en,
-        job = player.main_job,
-        unconfirmed = unconfirmed,
+    local r = {
+        keys = keys,
         skills = {},
         gear_macc = stats['Magic Accuracy'] or 0,
         weapon = gear.macc_skill or 0,
@@ -219,14 +269,49 @@ function Magic.snapshot(spell_id, unconfirmed)
         manual = manual_macc or 0,
     }
     local total = 0
-    for _, key in ipairs(spell_skills(spell, equip)) do
+    for _, key in ipairs(keys) do
         local base = Magic.base[key] or (player.skills and player.skills[key]) or 0
         local g = gear[key] or 0
-        snap.skills[#snap.skills + 1] = {name = SHORT[key] or key, base = base, gear = g, total = base + g}
+        r.skills[#r.skills + 1] = {name = SHORT[key] or key, base = base, gear = g, total = base + g}
         total = total + base + g
     end
-    snap.total = total + snap.gear_macc + snap.weapon + snap.buffs + snap.job_bonus + snap.manual
+    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.manual
+    return r
+end
+
+function Magic.snapshot(spell_id, unconfirmed)
+    local spell = res.spells[spell_id]
+    if not spell or spell.type == 'Trust' then return end
+    local equip = check_equipped()
+    local snap = Magic.compute(spell_skills(spell, equip), equip, get_equip_stats(equip))
+    snap.spell = spell.en
+    snap.job = player.main_job
+    snap.unconfirmed = unconfirmed
     Magic.last = snap
+end
+
+-- Live totals for the gear you have on now. MAcc needs a magic skill: it uses
+-- the skill of your last spell on this job, or else your highest magic skill.
+function Magic.live(equip, stats)
+    local keys
+    if Magic.last and Magic.last.job == player.main_job and #Magic.last.keys > 0 then
+        keys = Magic.last.keys
+    else
+        local best, best_v = nil, 0
+        for _, k in ipairs(MAGIC_KEYS) do
+            local v = Magic.base[k] or (player.skills and player.skills[k]) or 0
+            if v > best_v then best, best_v = k, v end
+        end
+        keys = best and {best} or {}
+    end
+    local macc = Magic.compute(keys, equip, stats)
+    local mab = {
+        gear = stats['Magic Atk. Bonus'] or 0,
+        buffs = (Buffs_inform and Buffs_inform['Magic Atk. Bonus']) or 0,
+        job_bonus = Magic.mab_from_job(),
+    }
+    mab.total = mab.gear + mab.buffs + mab.job_bonus
+    return {macc = macc, mab = mab}
 end
 
 -- ---------------------------------------------------------------------------

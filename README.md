@@ -45,7 +45,7 @@ Acc      1320 / 1290
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
-| **Magic** | Magic Accuracy and Magic Atk. Bonus from gear and buffs (Indi/Geo-Focus, Acumen, etc.). Bonus totals, not your full magic accuracy |
+| **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
 ### Display commands
@@ -94,6 +94,8 @@ When one of your spells completes, the server has already confirmed your midcast
 | **Manual** | `//gi macc #` for anything GearInfo can't see, such as job point categories |
 
 Not included: dINT / dMND against the target (enemy stats aren't known).
+
+**MAB** counts gear, buffs, the Magic Atk. Bonus job trait (BLM, RDM, BLU spells, or a BLM/RDM sub job) and job point gifts. Job point *categories* (like RDM's Magic Atk. Bonus category) can't be read; add them to MAcc with `//gi macc #`.
 
 If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
 
