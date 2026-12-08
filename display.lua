@@ -44,6 +44,8 @@ local SEC = {
     Att     = {255, 235, 150},
     Defense = {255, 235, 150},
     Magic   = {150, 200, 255},
+    ['Last Cast'] = {150, 200, 255},
+    Cast    = {150, 200, 255},
 }
 
 local function cs(rgb, s)
@@ -282,6 +284,29 @@ function Display:render(view)
             .. cs(COL.dim, 'MAB ') .. cs(COL.text, ('+%d'):format(m.mab)))
     end
 
+    if show.cast and view.cast then
+        local c = view.cast
+        local title = cs(COL.text, c.spell)
+        if c.unconfirmed then title = title .. SEP .. cs(COL.warn, 'midcast gear not on yet') end
+        row('Last Cast', title)
+        for _, sk in ipairs(c.skills) do
+            local v = cs(COL.text, sk.total)
+            if sk.gear ~= 0 then
+                v = v .. cs(COL.dim, (' (%d + %d gear)'):format(sk.base, sk.gear))
+            end
+            sub('Cast', sk.name, v)
+        end
+        local function plus(name, n)
+            if n ~= 0 then sub('Cast', name, cs(COL.text, ('%+d'):format(n))) end
+        end
+        plus('Gear MAcc', c.gear_macc)
+        plus('Weapon', c.weapon)
+        plus('Buffs', c.buffs)
+        plus('Job', c.job_bonus)
+        plus('Manual', c.manual)
+        sub('Cast', 'Total', cs(COL.good, c.total))
+    end
+
     if (show.eva and view.eva) or (show.def and view.def) then
         local parts = {}
         if show.eva and view.eva then parts[#parts + 1] = cs(COL.dim, 'Eva ') .. cs(COL.text, view.eva) end
@@ -290,10 +315,20 @@ function Display:render(view)
     end
 
     if #L > 0 then
+        -- Value column sits past the longest label (labels that are headings
+        -- with no value, like "Damage Taken", don't count).
+        local widest = 7
+        for i = 1, #L do
+            if V[i] ~= '' then
+                local plain = L[i]:gsub('\\cs%(%d+,%d+,%d+%)', ''):gsub('\\cr', '')
+                widest = math.max(widest, #plain)
+            end
+        end
+        self.label_chars = widest
         self.labels:text(table.concat(L, '\n'))
         self.values:text(table.concat(V, '\n'))
         self.labels:pos(x, y)
-        self.values:pos(x + math.floor(self.style.font_size * 6.5), y)
+        self.values:pos(x + math.floor(self.style.font_size * (self.label_chars * 0.62 + 1.6)), y)
         self.labels:show()
         self.values:show()
         any = true
@@ -317,8 +352,10 @@ function Display:demo()
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
         eva = 1100, def = 1350, magic = {macc = 245, mab = 180},
+        cast = {spell = 'Frazzle III', skills = {{name = 'Enfeebling', base = 500, gear = 72, total = 572}},
+                gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0, total = 1182},
         show = {header = true, haste = true, tp = true, dw = true, stp = true, dt = true,
-                acc = true, att = true, eva = true, def = true, magic = true},
+                acc = true, att = true, eva = true, def = true, magic = true, cast = true},
     })
 end
 

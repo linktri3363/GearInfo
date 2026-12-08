@@ -69,7 +69,9 @@ parse.i[0x062] = function (data)
             player.skills[to_windower_api(current_skill.english)] = skill
         end
     end
-	get_player_skill_in_gear(check_equipped())
+	local worn = check_equipped()
+	get_player_skill_in_gear(worn)
+	Magic.refresh_base(worn)
 	--notice('Skill packet update')
 end
 

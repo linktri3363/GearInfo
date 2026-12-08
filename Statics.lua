@@ -3,7 +3,7 @@ player = windower.ffxi.get_player()
 player.equipment = T{}
 player.stats = T{STR = 0, DEX = 0, VIT = 0, AGI = 0, INT = 0, MND = 0, CHR = 0}
 player.skill = player.skills
-player_base_skills = player.skills
+player_base_skills = table.copy(player.skills or {})
 player.is_moving = false
 player.position = T{x = 0, y = 0, z = 0} 
 buff = 0
@@ -66,6 +66,7 @@ _ExtraData = {
 
 old_inform = {}
 manual_stp = 0
+manual_macc = 0
 manual_dw = 0
 manual_ghaste = 0
 manual_mhaste = 0
@@ -101,6 +102,7 @@ defaults.player.show_att_Stuff = false
 defaults.player.show_Evasion = false
 defaults.player.show_Defence = false
 defaults.player.show_magic = false
+defaults.player.show_cast = true
 defaults.player.show_STP = false
 defaults.player.show_DW_Stuff = false
 defaults.player.show_MA_Stuff = false

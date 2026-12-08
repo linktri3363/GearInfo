@@ -604,13 +604,13 @@ end
 
 function get_player_skill_in_gear(equip)
 	
-	player_base_skills = player.skills
+	player_base_skills = table.copy(player.skills or {})
 	
 	-- string.gsub(sub_hand.skill, ' ', '_')
 	local combat_skills = L{"hand_to_hand", "dagger", "sword", "great_sword", "axe", "great_axe",  "scythe", "polearm", 
 										"katana", "great_katana", "club",  "staff", "archery", "marksmanship" , "throwing","guard","evasion","shield","parrying",}
 	local magic_skills = L{"divine_magic","healing_magic","enhancing_magic","enfeebling_magic","elemental_magic","dark_magic","summoning_magic",
-									"ninjutsu","singing","stringed Instrument","wind Instrument","blue_magic","geomancy","handbell"}
+									"ninjutsu","singing","stringed_instrument","wind_instrument","blue_magic","geomancy","handbell"}
 	local skills = L{"Hand-to-Hand skill", "Dagger skill", "Sword skill", "Great sword skill", "Axe skill", "Great axe skill",  "Scythe skill", "Polearm skill", 
 							"Katana skill", "Great katana skill", "Club skill",  "Staff skill", "Archery skill", "Marksmanship skill" , "Throwing skill","Guard skill","Evasion skill","Shield skill","Parrying skill",
 							"Divine Magic skill","Healing Magic skill","Enhancing Magic skill","Enfeebling Magic skill","Elemental Magic skill","Dark Magic skill","Summoning Magic skill","Ninjutsu skill","Singing skill",
@@ -634,14 +634,14 @@ function get_player_skill_in_gear(equip)
 										player_base_skills['hand_to_hand'] = player_base_skills['hand_to_hand'] - value
 									elseif stat_key == "Combat skills" then
 										for k, player_skill in pairs(player_base_skills) do
-											if combat_skills:contains(player_skill) then
-												player_base_skills.player_skill = player_base_skills.player_skill - value
+											if combat_skills:contains(k) then
+												player_base_skills[k] = player_base_skills[k] - value
 											end
 										end
 									elseif stat_key == 'All magic skills' or stat_key == 'Magic skills' then
 										for k, player_skill in pairs(player_base_skills) do
-											if magic_skills:contains(player_skill) then
-												player_base_skills.player_skill = player_base_skills.player_skill - value
+											if magic_skills:contains(k) then
+												player_base_skills[k] = player_base_skills[k] - value
 											end
 										end
 									end
@@ -662,14 +662,14 @@ function get_player_skill_in_gear(equip)
 							player_base_skills['hand_to_hand'] = player_base_skills['hand_to_hand'] - value
 						elseif stat_key == "Combat skills" then
 							for k, player_skill in pairs(player_base_skills) do
-								if combat_skills:contains(player_skill) then
-									player_base_skills.player_skill = player_base_skills.player_skill - value
+								if combat_skills:contains(k) then
+									player_base_skills[k] = player_base_skills[k] - value
 								end
 							end
 						elseif stat_key == 'All magic skills' or stat_key == 'Magic skills' then
 							for k, player_skill in pairs(player_base_skills) do
-								if magic_skills:contains(player_skill) then
-									player_base_skills.player_skill = player_base_skills.player_skill - value
+								if magic_skills:contains(k) then
+									player_base_skills[k] = player_base_skills[k] - value
 								end
 							end
 						end

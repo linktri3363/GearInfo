@@ -46,6 +46,7 @@ Acc      1320 / 1290
 | **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
 | **Magic** | Magic Accuracy and Magic Atk. Bonus from gear and buffs (Indi/Geo-Focus, Acumen, etc.). Bonus totals, not your full magic accuracy |
+| **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
 ### Display commands
 
@@ -55,10 +56,38 @@ Acc      1320 / 1290
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
-| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `magic`, or `all` |
+| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `magic`, `cast`, or `all` |
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.
+
+---
+
+## Last Cast (magic accuracy snapshot)
+
+```
+Last Cast     Frazzle III
+   Enfeebling 572 (500 + 72 gear)
+   Gear MAcc  +312
+   Weapon     +228
+   Job        +70
+   Total      1182
+```
+
+When one of your spells completes, the server has already confirmed your midcast gear, and your aftercast swap hasn't gone out yet. GearInfo reads your equipment at that moment, so the snapshot shows the exact set the spell used. It works with plain GearSwap, Mote's and Selindrile's includes, or swapping by hand, and nothing in your job files needs to change.
+
+| Line | Source |
+|---|---|
+| **Skill** | The spell's magic skill: your base skill plus skill from gear and augments. Songs also show your instrument skill; Geomancy shows Handbell if one is equipped |
+| **Gear MAcc** | Magic Accuracy from gear, augments and set bonuses |
+| **Weapon** | Main-hand "Magic Accuracy skill" (1:1 with Magic Accuracy; off-hand doesn't count) |
+| **Buffs** | Indi/Geo-Focus, songs, rolls, etc. |
+| **Job** | Job point gifts, and BLU's Magic Acc. Bonus trait from set spells |
+| **Manual** | `//gi macc #` for anything GearInfo can't see, such as job point categories |
+
+Not included: dINT / dMND against the target (enemy stats aren't known).
+
+If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
 
 ---
 
@@ -81,6 +110,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi parse` | Rescans all bags to the gear file |
 | `//gi rank [#]` | Shows or sets your Unity rank |
 | `//gi stp` · `dw` · `ghaste` · `mhaste` · `jahaste` · `dwn` `#` | Manual adjustments to Store TP, Dual Wield, gear / magic / JA haste, and DW needed |
+| `//gi macc #` | Extra Magic Accuracy added to the Last Cast total |
 | `//gi save wstp` · `//gi delete wstp` | Saves or clears the current TP per hit for the "after WS" line |
 | `//gi brd #` · `brd add <name> <#>` · `brd delete <name>` | Party bard song bonus, or saved bards |
 | `//gi cor #` · `cor add <name> <#>` · `cor delete <name>` | Party Phantom Roll bonus, or saved CORs |

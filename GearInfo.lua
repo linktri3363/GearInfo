@@ -40,6 +40,7 @@ require 'Action_Processing'
 require 'Buff_Processing'
 require 'Packet_parsing'
 Display = require('display')
+Magic = require('magic')
 
 windower.register_event('load', function()
 	if windower.ffxi.get_player() then
@@ -83,6 +84,8 @@ windower.register_event('logout', function()
 	manual_stp = 0
 	manual_dw = 0
 	manual_ghaste = 0
+	manual_macc = 0
+	Magic.last = nil
 	WSTP = 0
 	
 end)
@@ -117,6 +120,10 @@ function options_load()
 		manual_stp = 0
 		manual_dw = 0
 		manual_ghaste = 0
+		manual_macc = 0
+		local worn = check_equipped()
+		get_player_skill_in_gear(worn)
+		Magic.refresh_base(worn)
 		initialize_packet_parsing()
 	end
 	
@@ -143,6 +150,9 @@ windower.register_event('addon command', function(command, ...)
 		elseif command:lower() == 'stp' and type(tonumber(args[1])) == 'number' then
 			manual_stp = tonumber(args[1])
 			log('Set maunal Store TP to ' .. tostring(manual_stp))
+		elseif command:lower() == 'macc' and type(tonumber(args[1])) == 'number' then
+			manual_macc = tonumber(args[1])
+			log('Set manual Magic Accuracy to ' .. tostring(manual_macc))
 		elseif command:lower() == 'dw' and type(tonumber(args[1])) == 'number' then
 			manual_dw = tonumber(args[1])
 			log('Set maunal Dual Wield to ' .. tostring(manual_dw))
@@ -194,6 +204,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_Evasion = false
 			settings.player.show_Defence = false
 			settings.player.show_magic = false
+			settings.player.show_cast = false
 			settings.player.show_STP = false
 			settings.player.show_DW_Stuff = false
 			settings.player.show_MA_Stuff = false
@@ -294,6 +305,9 @@ windower.register_event('addon command', function(command, ...)
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
+			elseif sub == 'cast' then
+				settings.player.show_cast = not settings.player.show_cast
+				log('Show last cast magic accuracy = '..tostring(settings.player.show_cast))
 			elseif sub == 'magic' or sub == 'macc' or sub == 'mab' then
 				settings.player.show_magic = not settings.player.show_magic
 				log('Show Magic Accuracy / MAB = '..tostring(settings.player.show_magic))
@@ -365,6 +379,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_Evasion = true
 				settings.player.show_Defence = true
 				settings.player.show_magic = true
+				settings.player.show_cast = true
 				settings.player.show_STP = true
 				settings.player.show_DW_Stuff = true
 				settings.player.show_MA_Stuff = true
@@ -463,6 +478,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank\'' .. chat_white .. '   --  Shows current unity rank setting.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi rank #\'' .. chat_white .. '  --  Change # to your unity rank, anything under 5 is set to 5.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi ghaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi ghaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi ghaste 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi mhaste #\'' .. chat_white .. '  --  Change # to + or - \'Haste\' manually. eg. ' .. chat_yellow .. ' \/\/gi mhaste +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi mhaste 10')
@@ -493,6 +509,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'              \'eva\'' .. chat_white .. '  --  Toggle hide Evasion Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'def\'' .. chat_white .. '  --  Toggle hide Defence Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'magic\'' .. chat_white .. '  --  Toggle Magic Accuracy and Magic Atk. Bonus.')
+			windower.add_to_chat(6, chat_l_blue..	'              \'cast\'' .. chat_white .. '  --  Toggle the last-cast magic accuracy snapshot.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'att\'' .. chat_white .. '  --  Toggle hide Attack Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'stp\'' .. chat_white .. '  --  Toggle hide Store TP.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'dw\'' .. chat_white .. '  --  Toggle hide DW Calculations.')
@@ -587,6 +604,13 @@ function index_gear_item(item)
 		gear_index[item.id] = gear_index[item.id] or {}
 		table.insert(gear_index[item.id], item)
 	end
+end
+
+function deep_copy(t)
+	if type(t) ~= 'table' then return t end
+	local c = {}
+	for k, v in pairs(t) do c[k] = deep_copy(v) end
+	return setmetatable(c, getmetatable(t))
 end
 
 function rebuild_gear_index()
@@ -722,7 +746,7 @@ function update()
 				header = p.show_logo, haste = p.show_total_haste, tp = p.show_tp_Stuff,
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
-				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic,
+				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic, cast = p.show_cast,
 			},
 		}
 
@@ -766,23 +790,30 @@ function update()
 			}
 		end
 
-		if p.show_acc_Stuff then
-			local a = get_player_acc(Gear_info)
-			view.acc = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
+		if p.show_acc_Stuff or p.show_att_Stuff or p.show_Evasion or p.show_Defence then
+			-- get_player_acc adds base skills, base stats and BLU spell stats into the table
+			-- it's given; attack, evasion and defense need those, so build them on one copy.
+			local full = deep_copy(Gear_info)
+			local acc = get_player_acc(full)
+			if p.show_acc_Stuff then
+				view.acc = {main = acc.main, sub = acc.sub, range = acc.range > 0 and acc.range or acc.ammo}
+			end
+			if p.show_att_Stuff then
+				local a = get_player_att(full)
+				view.att = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
+			end
+			if p.show_Evasion then view.eva = get_player_evasion(full) end
+			if p.show_Defence then view.def = get_player_defence(full) end
 		end
-
-		if p.show_att_Stuff then
-			local a = get_player_att(Gear_info)
-			view.att = {main = a.main, sub = a.sub, range = a.range > 0 and a.range or a.ammo}
-		end
-
-		if p.show_Evasion then view.eva = get_player_evasion(Gear_info) end
-		if p.show_Defence then view.def = get_player_defence(Gear_info) end
 		if p.show_magic then
 			view.magic = {
 				macc = (Gear_info['Magic Accuracy'] or 0) + (Buffs_inform['Magic Accuracy'] or 0),
 				mab  = (Gear_info['Magic Atk. Bonus'] or 0) + (Buffs_inform['Magic Atk. Bonus'] or 0),
 			}
+		end
+
+		if p.show_cast and Magic.last and Magic.last.job == player.main_job then
+			view.cast = Magic.last
 		end
 
 		Display:render(view)
