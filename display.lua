@@ -130,10 +130,13 @@ end
 
 -- Damage taken: value is negative (e.g. -50). cap is the most negative allowed.
 local function dt_cs(v, cap)
-    local shown = v == 0 and '0%' or ('%d%%'):format(v)
+    -- Shown as a reduction: gear's "Damage taken -5%" reads as 5%. Green at or
+    -- past the cap (going over is often deliberate), red only when the total
+    -- is negative, i.e. your gear makes you take more damage.
+    local reduction, cap_r = -v, -cap
     local rgb = COL.text
-    if v < cap then rgb = COL.bad elseif v <= cap + 0.5 then rgb = COL.good end
-    return cs(rgb, shown)
+    if reduction < 0 then rgb = COL.bad elseif reduction >= cap_r then rgb = COL.good end
+    return cs(rgb, ('%d%%'):format(reduction))
 end
 
 -- "need 11" / "capped" / "over 4" for DW and MA

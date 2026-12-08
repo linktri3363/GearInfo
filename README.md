@@ -28,10 +28,10 @@ GearInfo  WAR/SAM   GS
 TP       76/hit  ·  13.2 hits
 DW       Gear 7 / 11  ·  Traits 25
 Damage Taken
-   DT       -38%
-   PDT      -50%
-   MDT      -38%
-   BDT      -38%
+   DT       38%
+   PDT      50%
+   MDT      38%
+   BDT      38%
 Acc      1320 / 1290
 ```
 
@@ -43,7 +43,7 @@ Acc      1320 / 1290
 | **TP / Ranged** | TP per hit and hits to 1000 TP (and hits after a weapon skill if you saved one with `//gi save wstp`) |
 | **DW** | Dual Wield from gear against the gear DW you need after traits (the gear number is gold while short, green when met, red when over), plus your trait DW from job / subjob / BLU spells |
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
-| **Damage Taken** | DT, PDT, MDT and BDT, one per line. Green at cap, red over cap |
+| **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense |
 | **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
