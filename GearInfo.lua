@@ -131,9 +131,11 @@ function options_load()
 		-- (2: RDM's Accuracy merit is counted now too.)
 		-- (3: food is counted now; a correction saved with food on would
 		-- count it twice.)
-		if (tonumber(settings.rank_augments) or 0) < 3 then
+		-- (4: a correction could also hold food that had been removed but
+		-- was still counted.)
+		if (tonumber(settings.rank_augments) or 0) < 4 then
 			settings.checkparam = {}
-			settings.rank_augments = 3
+			settings.rank_augments = 4
 		end
 		-- the description parser changed since the gear file was made: re-parse
 		-- once the inventory has loaded (see the prerender loop)

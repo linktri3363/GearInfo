@@ -114,11 +114,22 @@ end
 
 -- Called from check_buffs with your current buffs.
 function Food.update(buff_details)
-    -- no buff information at all (just loaded): keep what was saved
-    if not next(buff_details or {}) then return end
+    -- Whether the Food status is on comes from Windower's live list of your
+    -- buffs. No list at all means no information yet (just loaded): keep
+    -- what was saved. An empty list means no buffs, so no food.
+    local p = windower.ffxi.get_player()
+    if not (p and type(p.buffs) == 'table') then return end
+    local has_food = false
+    for _, id in pairs(p.buffs) do
+        if id == FOOD_BUFF then has_food = true break end
+    end
+    -- its end time, if the buff packets gave one
     local food_buff
-    for _, b in pairs(buff_details or {}) do
-        if b.id == FOOD_BUFF then food_buff = b break end
+    if has_food then
+        food_buff = {time = 0}
+        for _, b in pairs(buff_details or {}) do
+            if b.id == FOOD_BUFF then food_buff = b break end
+        end
     end
     if not food_buff then
         if Food.id or Food.unknown then
