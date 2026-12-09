@@ -57,6 +57,7 @@ Acc      1320 / 1290
 | Command | Effect |
 |---|---|
 | `//gi move` | Toggles move mode. Drag the display, then run `//gi move` again to save |
+| `//gi reset pos` · `//gi pos x y` | Puts the display back at its default spot (300, 300), or at an exact position. The display is always kept on screen |
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
