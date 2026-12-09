@@ -1106,16 +1106,16 @@ end)
 
 loop_count = 0
 frame_count = 0
+PLAYER_KEEP = {'equipment', 'stats', 'position', 'stats_added', 'stats_other',
+	'server_attack', 'server_defense', 'attack_offset', 'defense_offset'}
 windower.register_event('prerender',function()
     if frame_count%15 == 0 and windower.ffxi.get_info().logged_in then
-        local temp_equip = player.equipment
-        local temp_stats = player.stats
-		local temp_pos = player.position
+        -- Windower's player table is fetched fresh; keep what GearInfo learned
+        -- from packets (stats update 0x061 and the rest) across the refresh.
+        local keep = {}
+        for _, k in ipairs(PLAYER_KEEP) do keep[k] = player[k] end
         player = windower.ffxi.get_player()
-        player.equipment = temp_equip
-		-- get_player_skill_in_gear(check_equipped())
-        player.stats = temp_stats
-		player.position = temp_pos
+        for _, k in ipairs(PLAYER_KEEP) do player[k] = keep[k] end
 		player.is_moving = check_player_movement(player)
 		check_buffs()
 		update_party()
