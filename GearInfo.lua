@@ -759,6 +759,12 @@ windower.register_event('action message', function(actor_id, target_id, actor_in
 	if message_id < 712 or message_id > 715 or message_id == 714 then return end
 	local me = windower.ffxi.get_player()
 	if not (me and target_id == me.id and settings and Buffs_inform and player.stats) then return end
+	-- With food on that GearInfo can't identify, the difference would just be
+	-- that food; saving it would count the food twice later.
+	if Food and Food.unknown then
+		if message_id == 712 then log('Food unknown: /checkparam correction not saved. Set it with //gi food <name> first.') end
+		return
+	end
 	local ok, err = pcall(function()
 		settings.checkparam = settings.checkparam or {}
 		local key = job_key()

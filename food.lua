@@ -114,6 +114,8 @@ end
 
 -- Called from check_buffs with your current buffs.
 function Food.update(buff_details)
+    -- no buff information at all (just loaded): keep what was saved
+    if not next(buff_details or {}) then return end
     local food_buff
     for _, b in pairs(buff_details or {}) do
         if b.id == FOOD_BUFF then food_buff = b break end
