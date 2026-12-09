@@ -15,8 +15,10 @@ Values (BG Wiki / the game's own job point descriptions):
   Hundred Fists (MNK)  Accuracy + Hundred Fists Effect JP (+2/rank)
   Aggressor (WAR)      + Aggressor Effect JP (+1 Accuracy/rank)
   Composure (RDM)      + Composure Effect JP (+1 Accuracy/rank)
-  Conspirator (THF)    Accuracy +15 to +49 depending on how many have enmity;
-                       counted as the minimum (+15) + Conspirator Effect JP (+1/rank)
+  Conspirator (THF)    Accuracy 13 + 2 per entity on the target's hate list (+15 at 1,
+                       +25 at 6, +49 at 18 and up), + Conspirator Effect JP (+1/rank).
+                       The hate list is estimated from actions (hatelist.lua). Another
+                       THF's job points can't be seen, so they're assumed capped (20).
   Swordplay (RUN)      Accuracy/Evasion +3 on use and +3 per tick (3 s), up to
                        60 + Swordplay Effect JP (+1/rank to the cap)
   Saboteur (RDM)       Magic Accuracy + Saboteur Effect JP (+2/rank)
@@ -123,8 +125,13 @@ function Abilities.apply(buff, this_buff, pos, mob)
     elseif id == 419 then -- Composure
         local lv = (me() or {}).main_job_level or 99
         this_buff['Accuracy'] = math.floor(((24 * lv) + 74) / 49) + Abilities.jp('RDM', 'composure_effect')
-    elseif id == 462 then -- Conspirator (minimum: one party member with enmity)
-        this_buff['Accuracy'] = 15 + Abilities.jp('THF', 'conspirator_effect')
+    elseif id == 462 then -- Conspirator: scales with the target's hate list
+        local n = mob and Hate and Hate.count(mob.id) or 0
+        local p = me()
+        local jp = (p and p.main_job == 'THF') and Abilities.jp('THF', 'conspirator_effect') or 20
+        local v = n > 0 and (13 + 2 * math.min(n, 18) + jp) or 0
+        this_buff['Accuracy'] = v
+        Abilities.positional.consp = {label = ('Conspirator (%d on hate)'):format(n), value = v, active = n > 0}
     elseif id == 532 then -- Swordplay
         local cap = 60 + Abilities.jp('RUN', 'swordplay_effect')
         local v = math.min(cap, 3 + 3 * math.floor(elapsed(buff, 120) / 3))

@@ -44,6 +44,7 @@ require 'Packet_parsing'
 Display = require('display')
 Merits = require('merits')
 Abilities = require('abilities')
+Hate = require('hatelist')
 Magic = require('magic')
 
 windower.register_event('load', function()

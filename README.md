@@ -152,7 +152,7 @@ Job point category ranks come from Windower (it reads them from the job point pa
 | Mighty Strikes / Hundred Fists | Accuracy +2 per Effect JP rank |
 | Aggressor | Accuracy +25, Evasion −25, + Aggressor Effect JP (+1 Accuracy/rank) |
 | Composure | Accuracy by level, + Composure Effect JP (+1/rank) |
-| Conspirator | Accuracy +15 (the minimum; it can reach +49 depending on how many have enmity), + Conspirator Effect JP |
+| Conspirator | Accuracy 13 + 2 per entity on your target's hate list (+15 at 1, +25 at 6, +49 at 18 and up), + Conspirator Effect JP. Shown as **+ Conspirator (N on hate)** under Acc. Another THF's job points can't be seen, so they're assumed capped (20) |
 | Swordplay | Accuracy/Evasion +3 on use and +3 per tick, up to 60 + Swordplay Effect JP |
 | Saboteur | Magic Accuracy +2 per Saboteur Effect JP rank |
 | Sharpshot | Ranged Accuracy +40, + Sharpshot Effect JP (+2 Ranged Attack/rank) |
@@ -164,6 +164,8 @@ Job point category ranks come from Windower (it reads them from the job point pa
 | PUP | Martial Arts Effect JP (−2 delay/rank) |
 | NIN / BRD | Ninjutsu Accuracy Bonus / Song Accuracy Bonus JP (+1 MAcc/rank) in Last Cast |
 | Shell, Shellra | Magic damage taken −11% (I), −16% (II), −22% (III), −26% (IV), −29% (V); tier from the spell name, V if GearInfo didn't see the cast |
+
+**Hate list estimate** (for Conspirator). The game doesn't show hate lists, so GearInfo builds one from the actions it sees: a party or alliance member, trust or pet who finishes an action on a mob goes on its list; so does anyone who heals or buffs someone already on it; and anyone a mob acts on is on its list. A list is dropped when the mob dies or despawns, after 3 minutes with no actions involving it, or when you zone. It can miss enmity from people outside your party or alliance, and doesn't know when someone's enmity is wiped.
 
 **Positional bonuses** (Innin, Yonin, Ambush) show as their own line under Acc or Defense. GearInfo works out whether you're in front of or behind your target from its facing (the same math as Windower's MobCompass): a 90° cone straight ahead counts as front, a 90° cone straight behind as behind. Yonin also counts as front whenever the mob is attacking you. When GearInfo thinks the condition isn't met, the line is dim with "(not counted)". Mob facing only updates when the server sends the mob's position, so it can lag a turning mob briefly. Innin's and Yonin's own positional amounts were never measured, so only their job point parts are counted.
 

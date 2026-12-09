@@ -293,7 +293,7 @@ function Display:render(view)
         if a.range > 0 then v = v .. SEP .. cs(COL.dim, 'Ranged ') .. cs(COL.ranged, a.range) end
         row('Acc', v)
         local pz = view.positional or {}
-        for _, key in ipairs({'acc', 'ambush'}) do
+        for _, key in ipairs({'consp', 'acc', 'ambush'}) do
             local b = pz[key]
             if b then
                 sub('Acc', '+ ' .. b.label, cs(b.active and COL.good or COL.dim, ('%+d'):format(b.value) .. (b.active and '' or '  (not counted)')))
