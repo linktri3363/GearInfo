@@ -247,6 +247,7 @@ function Display:render(view)
         if type(s) == 'table' then
             row('STP', cs(COL.good, s.total))
             local function part(name, n)
+                n = tonumber(n) or 0
                 if n ~= 0 then sub('STP', '+ ' .. name, cs(COL.text, ('%+d'):format(n))) end
             end
             part('Gear', s.gear)
@@ -299,6 +300,7 @@ function Display:render(view)
 
     if show.magic and view.magic then
         local function plus(section, name, n)
+            n = tonumber(n) or 0
             if n ~= 0 then sub(section, '+ ' .. name, cs(COL.text, ('%+d'):format(n))) end
         end
         local m = view.magic.macc
@@ -337,6 +339,7 @@ function Display:render(view)
             sub('Cast', sk.name, v)
         end
         local function plus(name, n)
+            n = tonumber(n) or 0
             if detail and n ~= 0 then sub('Cast', name, cs(COL.text, ('%+d'):format(n))) end
         end
         plus('Gear MAcc', c.gear_macc)
@@ -407,14 +410,15 @@ function Display:demo()
         job = 'WAR/SAM', update_gs = true,
         haste = {gear = 256, magic = 307, ja = 0, total = 563},
         tp = {melee = 76, range = 0, wstp = 0},
-        dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0}, stp = 30,
+        dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0},
+        stp = {total = 45, gear = 30, traits = 15, merits = 0, jp = 0, buffs = 0},
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
         eva = 1100, def = 1350, sird = {total = 25, gear = 15, merits = 10},
-        magic = {macc = {total = 1180, skills = {{name = 'Enfeebling', total = 572}}, gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0},
-                 mab = {total = 192, gear = 164, buffs = 0, job_bonus = 28}},
+        magic = {macc = {total = 1180, skills = {{name = 'Enfeebling', total = 572}}, gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, jp = 20, merits = 25, manual = 0},
+                 mab = {total = 192, gear = 164, buffs = 0, job_bonus = 28, jp = 0}},
         cast = {spell = 'Frazzle III', skills = {{name = 'Enfeebling', base = 500, gear = 72, total = 572}},
-                gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0, total = 1182},
+                gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, jp = 20, merits = 25, manual = 0, total = 1182},
         show = {header = true, haste = true, tp = true, dw = true, stp = true, dt = true,
                 acc = true, att = true, eva = true, def = true, sird = true, magic = true, cast = true},
     })
