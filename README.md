@@ -72,6 +72,8 @@ GearInfo works these out from your gear, attributes, skill, traits and buffs, th
 - **Attributes, main-hand Attack and Defense** come from the stats update the server sends whenever they change (gear swaps, buffs, zoning). Nothing to do.
 - **Accuracy, off-hand Attack and Evasion** aren't in that update. Run **`/checkparam <me>`** once on each job/subjob combination; GearInfo reads the result, saves the difference from its own numbers, and applies it from then on. Run it again after anything that changes them outside gear (merits, Master Levels, job points).
 
+**Job traits** (Accuracy, Attack, Evasion, Defense and Magic Atk. Bonus) cover every job, main and support, from `res/Job_Traits.lua`, generated from LandSandBoat's trait data. Support jobs get each tier at their own level, so Master Levels that raise your support job past 49 unlock higher tiers. The same trait from your main job, support job and BLU spells doesn't stack; the highest counts, then job point gifts add on top.
+
 Between updates, gear swaps move each number by the gear's difference. `//gi checkparam` shows the saved corrections; `//gi checkparam clear` removes them for the current job. GearInfo never sends `/checkparam` itself.
 
 ---

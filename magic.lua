@@ -277,18 +277,6 @@ function Magic.from_job()
     return total
 end
 
--- Magic Atk. Bonus trait: tier values (BG Wiki; BLM99 = 40, RDM99 = 28)
-local MAB_TIERS = {20, 24, 28, 32, 36, 40}
-local MAB_LEVELS = {BLM = {10, 30, 50, 70, 81, 91}, RDM = {20, 40, 86}}
-
-local function mab_tier(job, level)
-    local tier = 0
-    for i, lv in ipairs(MAB_LEVELS[job] or {}) do
-        if (level or 0) >= lv then tier = i end
-    end
-    return tier
-end
-
 local function job_points(job)
     if player.job_points and job and player.job_points[job:lower()] then
         return player.job_points[job:lower()].jp_spent or 0
@@ -296,30 +284,15 @@ local function job_points(job)
     return 0
 end
 
--- MAB from job traits (main or sub, whichever is higher: same traits don't
--- stack) and job point gifts.
+-- MAB from the Magic Atk. Bonus trait (main job, support job or BLU spells;
+-- the same trait doesn't stack, so the highest counts; tiers in
+-- res/Job_Traits.lua) and job point gifts.
 function Magic.mab_from_job()
     local job = player.main_job
-    local tier = math.max(mab_tier(job, player.main_job_level), mab_tier(player.sub_job, player.sub_job_level))
-    if job == 'BLU' then
-        -- 8 trait points per tier from set spells, +1 tier each from the 100 / 1200 JP gifts
-        local points = 0
-        local ok, data = pcall(windower.ffxi.get_mjob_data)
-        if ok and data and data.spells then
-            for _, id in pairs(data.spells) do
-                local sp = Blu_spells[id]
-                if sp and type(sp.trait) == 'string' and sp.trait:find('Magic Atk') then
-                    points = points + (sp.points or 0)
-                end
-            end
-        end
-        if points >= 8 then
-            local jp = job_points(job)
-            local blu = math.min(4, math.floor(points / 8)) + (jp >= 1200 and 2 or jp >= 100 and 1 or 0)
-            tier = math.max(tier, math.min(6, blu))
-        end
-    end
-    local total = tier > 0 and MAB_TIERS[tier] or 0
+    local total = math.max(
+        job_trait_value('magic_attack_bonus', job, player.main_job_level),
+        player.sub_job and job_trait_value('magic_attack_bonus', player.sub_job, player.sub_job_level) or 0,
+        blu_trait_value('magic_attack_bonus', "'Magic Atk. Bonus'"))
     local jp = job_points(job)
     if Gifts[job] and Gifts[job]['Gifts'] then
         for threshold, gift in pairs(Gifts[job]['Gifts']) do

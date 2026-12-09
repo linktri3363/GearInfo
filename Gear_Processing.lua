@@ -721,413 +721,68 @@ function eva_from_skill(skill)
 
 end
 
-function get_player_acc_from_job()
-	
-	local sub_job_acc = 0
-	local main_job_acc = 0
-	local player_has_sj = false
-	
-	if player.sub_job then
-		if player.sub_job:upper() == 'RNG' then
-			if player.sub_job_level < 10  then sub_job_acc = 0
-			elseif player.sub_job_level < 30 and  player.sub_job_level > 9 then sub_job_acc = 10
-			elseif player.sub_job_level > 29 then sub_job_acc = 22
-			end
-		elseif player.sub_job:upper() == 'DRG' then
-			if player.sub_job_level < 30  then sub_job_acc = 0
-			elseif player.sub_job_level > 29 then sub_job_acc = 10
-			end
-		elseif player.sub_job:upper() == 'DNC' then
-			if player.sub_job_level < 30  then sub_job_acc = 0
-			elseif player.sub_job_level > 29 then sub_job_acc = 10
-			end
-		end
-	end
+-- ---------------------------------------------------------------------------
+-- Job traits and job point gifts for Accuracy, Evasion, Attack and Defense.
+-- Trait tiers come from res/Job_Traits.lua (all jobs, main and support).
+-- The same trait from main job, support job and BLU spells doesn't stack:
+-- the highest tier counts. Job point gifts add on top.
+-- ---------------------------------------------------------------------------
 
-	local jp = player.job_points[player.main_job:lower()]['jp_spent']
-		
-	local jp_acc = 0
-	for k, v in pairs(Gifts[player.main_job]['Gifts']) do
-		if k <= jp then
-			for i, j in pairs(v) do
-				if i == 'Physical Accuracy Bonus' then
-					jp_acc = jp_acc + j
-				end
-			end
-		end
+-- Highest tier value of a trait for a job at a level
+function job_trait_value(trait, job, level)
+	local t = Job_Traits[trait]
+	local levels = t and job and t.jobs[job:upper()]
+	if not levels or not level then return 0 end
+	local tier = 0
+	for i, lv in ipairs(levels) do
+		if level >= lv then tier = i end
 	end
-	
-	if player.main_job == 'BLU' then
-		-- here we look up job points spent on blue for the DW bonus
-		local jp_boost = 0
-		if jp < 100 then
-			jp_boost = 0
-		elseif jp >= 100 and jp < 1200 then
-			jp_boost = 1
-		elseif jp >= 1200 then
-			jp_boost = 2
-		end
-		
-		local spells_set = T(windower.ffxi.get_mjob_data().spells):filter(function(id) return id ~= 512 end):map(function(id) return id end)
-		local spell_value = 0
-		for key, spell_id in pairs(spells_set) do
-			if Blu_spells[spell_id].trait == 'Accuracy' then
-				spell_value = spell_value + Blu_spells[spell_id]['points']
-			end
-		end
-		
-		if math.floor(spell_value / 8) > 0 then
-			spell_value  = math.floor(spell_value / 8) + jp_boost
-		else
-			spell_value = 0
-		end
-
-		if spell_value == 0 then main_job_acc = 0
-		elseif spell_value == 1 then main_job_acc = 10
-		elseif spell_value == 2 then main_job_acc = 22
-		elseif spell_value == 3 then main_job_acc = 35
-		elseif spell_value == 4 then main_job_acc = 48
-		elseif spell_value == 5 then main_job_acc = 60
-		elseif spell_value == 6 then main_job_acc = 73
-		end
-		
-	elseif player.main_job == 'RNG' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 30 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level < 50 and  player.main_job_level > 29 then main_job_acc = 22
-		elseif player.main_job_level < 70 and  player.main_job_level > 49 then main_job_acc = 35
-		elseif player.main_job_level < 86 and  player.main_job_level > 69 then main_job_acc = 48
-		elseif player.main_job_level < 96 and  player.main_job_level > 85 then main_job_acc = 60
-		elseif player.main_job_level < 100 and  player.main_job_level > 95 then main_job_acc = 73
-		end
-	
-	elseif player.main_job == 'DRG' then
-		if player.main_job_level < 30  then main_job_acc = 0
-		elseif player.main_job_level > 29 and player.main_job_level < 60 then main_job_acc = 10
-		elseif player.main_job_level > 59 and player.main_job_level < 76 then main_job_acc = 22
-		elseif player.main_job_level > 75  then main_job_acc = 35
-		end
-		
-	elseif player.main_job == 'DNC' then
-		if player.main_job_level < 30  then main_job_acc = 0
-		elseif player.main_job_level > 29 and player.main_job_level < 60 then main_job_acc = 10
-		elseif player.main_job_level > 59 and player.main_job_level < 76 then main_job_acc = 22
-		elseif player.main_job_level > 75  then main_job_acc = 35
-		end
-		
-	elseif player.main_job == 'RUN' then
-		if player.main_job_level < 50  then main_job_acc = 0
-		elseif player.main_job_level > 49 and player.main_job_level < 70 then main_job_acc = 10
-		elseif player.main_job_level > 69 and player.main_job_level < 90 then main_job_acc = 22
-		elseif player.main_job_level > 89  then main_job_acc = 35
-		end
-	end
-	
-	if sub_job_acc > main_job_acc then
-		return sub_job_acc + jp_acc
-	else
-		return main_job_acc + jp_acc
-	end
+	return tier > 0 and t.ranks[tier] or 0
 end
 
-function get_player_eva_from_job()
-	
-	local sub_job_acc = 0
-	local main_job_acc = 0
-	local player_has_sj = false
-	
-	if player.sub_job then
-		if player.sub_job:upper() == 'THF' then
-			if player.sub_job_level < 10  then sub_job_acc = 0
-			elseif player.sub_job_level < 30 and  player.sub_job_level > 9 then sub_job_acc = 10
-			elseif player.sub_job_level > 29 then sub_job_acc = 22
-			end
-		elseif player.sub_job:upper() == 'DNC' then
-			if player.sub_job_level < 15  then sub_job_acc = 0
-			elseif player.sub_job_level < 45 and  player.sub_job_level > 14 then sub_job_acc = 10
-			elseif player.sub_job_level > 44 then sub_job_acc = 22
-			end
-		elseif player.sub_job:upper() == 'PUP' then
-			if player.sub_job_level < 20  then sub_job_acc = 0
-			elseif player.sub_job_level < 40 and  player.sub_job_level > 19 then sub_job_acc = 10
-			elseif player.sub_job_level >39  then sub_job_acc = 22
-			end
-		end
+-- BLU: 8 trait points per tier from set spells, +1 tier each from the 100 and
+-- 1200 job point gifts (only for traits that have at least one tier from spells).
+function blu_trait_value(trait, spell_trait)
+	if player.main_job ~= 'BLU' then return 0 end
+	local ok, data = pcall(windower.ffxi.get_mjob_data)
+	if not (ok and data and data.spells) then return 0 end
+	local points = 0
+	for _, id in pairs(data.spells) do
+		local s = Blu_spells[id]
+		if s and s.trait == spell_trait then points = points + (s.points or 0) end
 	end
-
+	local tier = math.floor(points / 8)
+	if tier == 0 then return 0 end
 	local jp = player.job_points[player.main_job:lower()]['jp_spent']
-		
-	local jp_eva = 0
-	for k, v in pairs(Gifts[player.main_job]['Gifts']) do
-		if k <= jp then
-			for i, j in pairs(v) do
-				if i == 'Physical Evasion Bonus' then
-					jp_eva = jp_eva + j
-				end
-			end
-		end
-	end
-	
-	if player.main_job == 'BLU' then
-		-- here we look up job points spent on blue for the DW bonus
-		local jp_boost = 0
-		if jp < 100 then
-			jp_boost = 0
-		elseif jp >= 100 and jp < 1200 then
-			jp_boost = 1
-		elseif jp >= 1200 then
-			jp_boost = 2
-		end
-		
-		local spells_set = T(windower.ffxi.get_mjob_data().spells):filter(function(id) return id ~= 512 end):map(function(id) return id end)
-		local spell_value = 0
-		for key, spell_id in pairs(spells_set) do
-			if Blu_spells[spell_id].trait == 'Evasion' then
-				spell_value = spell_value + Blu_spells[spell_id]['points']
-			end
-		end
-		
-		if math.floor(spell_value / 8) > 0 then
-			spell_value  = math.floor(spell_value / 8) + jp_boost
-		else
-			spell_value = 0
-		end
-
-		if spell_value == 0 then main_job_acc = 0
-		elseif spell_value == 1 then main_job_acc = 10
-		elseif spell_value == 2 then main_job_acc = 22
-		elseif spell_value == 3 then main_job_acc = 35
-		elseif spell_value == 4 then main_job_acc = 48
-		elseif spell_value == 5 then main_job_acc = 60
-		end
-		
-	elseif player.main_job == 'THF' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 30 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level < 50 and  player.main_job_level > 29 then main_job_acc = 22
-		elseif player.main_job_level < 70 and  player.main_job_level > 49 then main_job_acc = 35
-		elseif player.main_job_level < 76 and  player.main_job_level > 69 then main_job_acc = 48
-		elseif player.main_job_level < 88 and  player.main_job_level > 75 then main_job_acc = 60
-		elseif player.main_job_level > 87  then main_job_acc = 72
-		end
-	
-	elseif player.main_job == 'DNC' then
-		if player.main_job_level < 15  then main_job_acc = 0
-		elseif player.main_job_level < 45 and  player.main_job_level > 14 then main_job_acc = 10
-		elseif player.main_job_level < 75 and  player.main_job_level > 44 then main_job_acc = 22
-		elseif player.main_job_level < 86 and  player.main_job_level > 74 then main_job_acc = 35
-		elseif player.main_job_level > 85  then main_job_acc = 48
-		end
-		
-	elseif player.main_job == 'PUP' then
-		if player.main_job_level < 20  then main_job_acc = 0
-		elseif player.main_job_level < 40 and  player.main_job_level > 19 then main_job_acc = 10
-		elseif player.main_job_level < 60 and  player.main_job_level > 39 then main_job_acc = 22
-		elseif player.main_job_level > 76  then main_job_acc = 35
-		end
-	end
-	
-	if sub_job_acc > main_job_acc then
-		return sub_job_acc + jp_eva
-	else
-		return main_job_acc + jp_eva
-	end
+	tier = tier + (jp >= 1200 and 2 or jp >= 100 and 1 or 0)
+	local ranks = Job_Traits[trait].ranks
+	return ranks[math.min(tier, #ranks)]
 end
 
--- copy pasta from get_player_acc_from_job but returns Attack
-function get_player_att_from_job()
-	
-	local sub_job_acc = 0
-	local main_job_acc = 0
-	local player_has_sj = false
-	
-	if player.sub_job then
-		if player.sub_job:upper() == 'DRK' then
-			if player.sub_job_level < 30 and  player.sub_job_level > 9 then sub_job_acc = 10
-			elseif player.sub_job_level > 29 then sub_job_acc = 22
-			end
-		elseif player.sub_job:upper() == 'DRG' then
-			if player.sub_job_level > 9 then sub_job_acc = 10
-			end
-		elseif player.sub_job:upper() == 'WAR' then
-			if player.sub_job_level > 29 then sub_job_acc = 10
-			end
-		end
-	end
-
+function job_gift_value(gift_name)
+	local total = 0
 	local jp = player.job_points[player.main_job:lower()]['jp_spent']
-		
-	local jp_eva = 0
-	for k, v in pairs(Gifts[player.main_job]['Gifts']) do
-		if k <= jp then
-			for i, j in pairs(v) do
-				if i == 'Physical Attack Bonus' then
-					jp_eva = jp_eva + j
-				end
+	for threshold, gift in pairs(Gifts[player.main_job]['Gifts']) do
+		if threshold <= jp then
+			for name, value in pairs(gift) do
+				if name == gift_name then total = total + value end
 			end
 		end
 	end
-	
-	if player.main_job == 'BLU' then
-		-- here we look up job points spent on blue for the DW bonus
-		local jp_boost = 0
-		if jp < 100 then
-			jp_boost = 0
-		elseif jp >= 100 and jp < 1200 then
-			jp_boost = 1
-		elseif jp >= 1200 then
-			jp_boost = 2
-		end
-		
-		local spells_set = T(windower.ffxi.get_mjob_data().spells):filter(function(id) return id ~= 512 end):map(function(id) return id end)
-		local spell_value = 0
-		for key, spell_id in pairs(spells_set) do
-			if Blu_spells[spell_id].trait == 'Attack' then
-				spell_value = spell_value + Blu_spells[spell_id]['points']
-			end
-		end
-		
-		if math.floor(spell_value / 8) > 0 then
-			spell_value  = math.floor(spell_value / 8) + jp_boost
-		else
-			spell_value = 0
-		end
-
-		if spell_value == 0 then main_job_acc = 0
-		elseif spell_value == 1 then main_job_acc = 10
-		elseif spell_value == 2 then main_job_acc = 22
-		elseif spell_value == 3 then main_job_acc = 35
-		elseif spell_value == 4 then main_job_acc = 48
-		elseif spell_value == 5 then main_job_acc = 60
-		elseif spell_value == 6 then main_job_acc = 72
-		end
-		
-	elseif player.main_job == 'DRK' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 30 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level < 50 and  player.main_job_level > 29 then main_job_acc = 22
-		elseif player.main_job_level < 70 and  player.main_job_level > 49 then main_job_acc = 35
-		elseif player.main_job_level < 76 and  player.main_job_level > 69 then main_job_acc = 48
-		elseif player.main_job_level < 83 and  player.main_job_level > 75 then main_job_acc = 60
-		elseif player.main_job_level < 91 and  player.main_job_level > 82 then main_job_acc = 72
-		elseif player.main_job_level < 99 and  player.main_job_level > 90 then main_job_acc = 84
-		elseif player.main_job_level > 98  then main_job_acc = 96
-		end
-	
-	elseif player.main_job == 'DRG' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 91 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level > 90  then main_job_acc = 22
-		end
-		
-	elseif player.main_job == 'WAR' then
-		if player.main_job_level < 30  then main_job_acc = 0
-		elseif player.main_job_level < 65 and  player.main_job_level > 29 then main_job_acc = 10
-		elseif player.main_job_level < 90 and  player.main_job_level > 64 then main_job_acc = 22
-		elseif player.main_job_level > 89  then main_job_acc = 35
-		end
-	end
-	
-	if sub_job_acc > main_job_acc then
-		return sub_job_acc + jp_eva
-	else
-		return main_job_acc + jp_eva
-	end
+	return total
 end
 
-function get_player_def_from_job()
-	
-	local sub_job_acc = 0
-	local main_job_acc = 0
-	local player_has_sj = false
-	
-	if player.sub_job then
-		if player.sub_job:upper() == 'PLD' then
-			if player.sub_job_level < 10  then sub_job_acc = 0
-			elseif player.sub_job_level < 30 and  player.sub_job_level > 9 then sub_job_acc = 10
-			elseif player.sub_job_level > 29 then sub_job_acc = 22
-			end
-		elseif player.sub_job:upper() == 'WAR' then
-			if player.sub_job_level < 10  then sub_job_acc = 0
-			elseif player.sub_job_level < 45 and  player.sub_job_level > 9 then sub_job_acc = 10
-			elseif player.sub_job_level > 44  then sub_job_acc = 22
-			end
-		end
-	end
-
-	local jp = player.job_points[player.main_job:lower()]['jp_spent']
-		
-	local jp_eva = 0
-	for k, v in pairs(Gifts[player.main_job]['Gifts']) do
-		if k <= jp then
-			for i, j in pairs(v) do
-				if i == 'Physical Defense Bonus' then
-					jp_eva = jp_eva + j
-				end
-			end
-		end
-	end
-	
-	if player.main_job == 'BLU' then
-		-- here we look up job points spent on blue for the DW bonus
-		local jp_boost = 0
-		if jp < 100 then
-			jp_boost = 0
-		elseif jp >= 100 and jp < 1200 then
-			jp_boost = 1
-		elseif jp >= 1200 then
-			jp_boost = 2
-		end
-		
-		local spells_set = T(windower.ffxi.get_mjob_data().spells):filter(function(id) return id ~= 512 end):map(function(id) return id end)
-		local spell_value = 0
-		for key, spell_id in pairs(spells_set) do
-			if Blu_spells[spell_id].trait == 'Defense Bonus' then
-				spell_value = spell_value + Blu_spells[spell_id]['points']
-			end
-		end
-		
-		if math.floor(spell_value / 8) > 0 then
-			spell_value  = math.floor(spell_value / 8) + jp_boost
-		else
-			spell_value = 0
-		end
-
-		if spell_value == 0 then main_job_acc = 0
-		elseif spell_value == 1 then main_job_acc = 10
-		elseif spell_value == 2 then main_job_acc = 22
-		elseif spell_value == 3 then main_job_acc = 35
-		elseif spell_value == 4 then main_job_acc = 48
-		elseif spell_value == 5 then main_job_acc = 60
-		elseif spell_value == 6 then main_job_acc = 72
-		end
-		
-	elseif player.main_job == 'PLD' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 30 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level < 50 and  player.main_job_level > 29 then main_job_acc = 22
-		elseif player.main_job_level < 70 and  player.main_job_level > 49 then main_job_acc = 35
-		elseif player.main_job_level < 76 and  player.main_job_level > 69 then main_job_acc = 48
-		elseif player.main_job_level < 91 and  player.main_job_level > 75 then main_job_acc = 60
-		elseif player.main_job_level > 90  then main_job_acc = 72
-		end
-		
-	elseif player.main_job == 'WAR' then
-		if player.main_job_level < 10  then main_job_acc = 0
-		elseif player.main_job_level < 45 and  player.main_job_level > 9 then main_job_acc = 10
-		elseif player.main_job_level < 86 and  player.main_job_level > 44 then main_job_acc = 22
-		elseif player.main_job_level > 85  then main_job_acc = 35
-		end
-	end
-
-	main_job_acc = main_job_acc
-	
-	if sub_job_acc > main_job_acc then
-		return sub_job_acc + jp_eva
-	else
-		return main_job_acc + jp_eva
-	end
+local function from_job(trait, spell_trait, gift_name)
+	local main = job_trait_value(trait, player.main_job, player.main_job_level)
+	local sub = player.sub_job and job_trait_value(trait, player.sub_job, player.sub_job_level) or 0
+	local blu = blu_trait_value(trait, spell_trait)
+	return math.max(main, sub, blu) + job_gift_value(gift_name)
 end
+
+function get_player_acc_from_job() return from_job('accuracy_bonus', 'Accuracy', 'Physical Accuracy Bonus') end
+function get_player_eva_from_job() return from_job('evasion_bonus', 'Evasion', 'Physical Evasion Bonus') end
+function get_player_att_from_job() return from_job('attack_bonus', 'Attack', 'Physical Attack Bonus') end
+function get_player_def_from_job() return from_job('defense_bonus', 'Defense Bonus', 'Physical Defense Bonus') end
 
 
 	
