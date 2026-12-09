@@ -779,6 +779,53 @@ local function from_job(trait, spell_trait, gift_name)
 	return math.max(main, sub, blu) + job_gift_value(gift_name)
 end
 
+-- //gi traits: where each trait value comes from
+function print_traits()
+	local rows = {
+		{'Accuracy', 'accuracy_bonus', 'Accuracy', 'Physical Accuracy Bonus'},
+		{'Attack', 'attack_bonus', 'Attack', 'Physical Attack Bonus'},
+		{'Evasion', 'evasion_bonus', 'Evasion', 'Physical Evasion Bonus'},
+		{'Defense', 'defense_bonus', 'Defense Bonus', 'Physical Defense Bonus'},
+	}
+	local chat = function(s) windower.add_to_chat(207, 'GearInfo traits: ' .. s) end
+	local jp = player.job_points[player.main_job:lower()]['jp_spent']
+	chat(('%s %d / %s %d, %d job points spent'):format(player.main_job, player.main_job_level or 0,
+		player.sub_job or '-', player.sub_job_level or 0, jp))
+	local spells = {}
+	if player.main_job == 'BLU' then
+		local ok, data = pcall(windower.ffxi.get_mjob_data)
+		if ok and data and data.spells then
+			for _, id in pairs(data.spells) do
+				if id ~= 512 then
+					local s = Blu_spells[id]
+					if s then spells[#spells + 1] = s
+					else chat(('set spell id %d is not in Blue_Mage_Spells.lua'):format(id)) end
+				end
+			end
+		end
+	end
+	for _, r in ipairs(rows) do
+		local label, trait, spell_trait, gift = r[1], r[2], r[3], r[4]
+		local parts = {}
+		local points = 0
+		for _, s in ipairs(spells) do
+			if s.trait == spell_trait then
+				points = points + (s.points or 0)
+				parts[#parts + 1] = ('%s %d'):format(s.en, s.points or 0)
+			end
+		end
+		local main = job_trait_value(trait, player.main_job, player.main_job_level)
+		local sub = player.sub_job and job_trait_value(trait, player.sub_job, player.sub_job_level) or 0
+		local blu = blu_trait_value(trait, spell_trait)
+		local g = job_gift_value(gift)
+		local line = ('%s: main %d, sub %d'):format(label, main, sub)
+		if player.main_job == 'BLU' then
+			line = line .. (', BLU %d (%d pts%s)'):format(blu, points, #parts > 0 and (': ' .. table.concat(parts, ', ')) or '')
+		end
+		chat(line .. (', gifts %d = %d'):format(g, math.max(main, sub, blu) + g))
+	end
+end
+
 function get_player_acc_from_job() return from_job('accuracy_bonus', 'Accuracy', 'Physical Accuracy Bonus') end
 function get_player_eva_from_job() return from_job('evasion_bonus', 'Evasion', 'Physical Evasion Bonus') end
 function get_player_att_from_job() return from_job('attack_bonus', 'Attack', 'Physical Attack Bonus') end
