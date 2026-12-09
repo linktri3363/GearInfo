@@ -47,7 +47,8 @@ Acc      1320 / 1290
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
 | **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. See [Accuracy, Attack, Evasion and Defense](#accuracy-attack-evasion-and-defense) |
-| **SIRD** | Spell Interruption Rate Down from gear, rank augments included (merits aren't visible to GearInfo). Green at 102% or more, where physical hits can no longer interrupt you |
+| **SIRD** | Spell Interruption Rate Down from gear (rank augments included) and merits, with **+ Gear** / **+ Merits** under it when you have the merit. Green at 102% or more, where physical hits can no longer interrupt you |
+| **STP** | Total Store TP, with the parts under it: gear (and `//gi stp`), job traits (SAM, BLU spells), SAM merits, job point gifts, buffs |
 | **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job, + JP, + Manual; zero lines are hidden). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
@@ -98,8 +99,12 @@ Last Cast     Frazzle III
    Weapon     +228
    Job        +70
    JP         +20
+   Merit: Magic Accuracy +25
+   Merit: Ice Magic Acc. +15
    Total      1392
 ```
+
+Elemental magic, ninjutsu and magical blue magic also get a **MAB** line: your general MAB plus the merits for that spell (BLM element potency and Ancient Magic MAB, NIN Ninjutsu MAB, SCH Helix).
 
 When one of your spells completes, the server has already confirmed your midcast gear, and your aftercast swap hasn't gone out yet. GearInfo reads your equipment at that moment, so the snapshot shows the exact set the spell used. It works with plain GearSwap, Mote's and Selindrile's includes, or swapping by hand, and nothing in your job files needs to change.
 
@@ -111,13 +116,14 @@ When one of your spells completes, the server has already confirmed your midcast
 | **Buffs** | Indi/Geo-Focus, songs, rolls, etc. |
 | **Job** | Job point gifts, and BLU's Magic Acc. Bonus trait from set spells |
 | **JP** | Job point category ranks (see below) |
+| **Merit: …** | Merits for this spell: RDM Magic Accuracy and the spell's element, BLM Elemental Mag. Acc., NIN Ninjutsu Magic Accuracy, SCH Helix, BLU Magical Accuracy (see [Merits](#merits)) |
 | **Manual** | `//gi macc #` for anything else GearInfo can't see |
 
 If the cast finished before your midcast swap was confirmed (Quick Magic, very fast casts), the line is marked **midcast gear not on yet**, and the numbers are for the gear the spell really used.
 
 Not included: dINT / dMND against the target (enemy stats aren't known).
 
-**MAB** counts gear, buffs, the Magic Atk. Bonus job trait (BLM, RDM, BLU spells, or a BLM/RDM sub job), job point gifts and job point categories.
+**MAB** counts gear, buffs, the Magic Atk. Bonus job trait (BLM, RDM, BLU spells, or a BLM/RDM sub job), job point gifts and job point categories. The **MAcc** row adds RDM's Magic Accuracy merit (**+ Merits**); merits tied to one element or spell type only show up in Last Cast.
 
 ### Job point categories
 
@@ -130,8 +136,33 @@ Categories counted (+1 per rank, shown as **+ JP**):
 | RDM | Magic Accuracy Bonus, Magic Atk. Bonus |
 | GEO | Magic Accuracy Bonus, Magic Atk. Bonus |
 | WHM, BLM, BLU | Magic Accuracy Bonus |
+| BRD | Minuet Effect (Attack +1), Minne Effect (Defense +1), on your own songs |
 
 `//gi jp` lists the ranks GearInfo has saved.
+
+### Merits
+
+Windower reports your merit levels from the merit data the server sends at login and on zoning, so GearInfo reads them directly and nothing is sent. Attribute and skill merits are already in the stats and skills the server reports. These are the ones GearInfo adds, using the game's own merit descriptions (job merits only count on that main job):
+
+| Job | Merit | Adds (per level) | Where |
+|---|---|---|---|
+| Any | Spell Interruption Rate | SIRD 2% | SIRD |
+| RDM | Accuracy | Accuracy +5 (melee) | Acc |
+| RDM | Magic Accuracy | Magic Accuracy +5 | MAcc, Last Cast |
+| RDM | Fire / Ice / Wind / Earth / Lightning / Water Magic Accuracy | Magic Accuracy +3 for spells of that element | Last Cast |
+| BLM | Elemental Mag. Acc. | Magic Accuracy +5 for elemental magic | Last Cast |
+| BLM | Fire … Water Magic Potency | MAB +2 for elemental magic of that element | Last Cast MAB |
+| BLM | Ancient Magic MAB | MAB +3 for ancient magic | Last Cast MAB |
+| NIN | Ninjutsu Magic Accuracy / Mag. Atk. Bonus | Magic Accuracy +5 / MAB +4 for ninjutsu | Last Cast |
+| SCH | Helix Magic Acc./Atk. | Magic Accuracy +3, MAB +2 for helixes | Last Cast |
+| BLU | Magical Accuracy | Magic Accuracy +2 for magical blue magic | Last Cast |
+| SAM | Store TP Effect | Store TP +2 | STP, TP per hit |
+| DNC | Haste Samba Effect | Haste Samba +1% on your own samba (5% base) | Haste (JA) |
+| BRD | Minuet / Madrigal / Minne Effect | Attack +1 / Accuracy +1 / Defense +2 on your own songs | Buffs |
+| WAR | Aggressive Aim | Ranged Accuracy +4 under Aggressor | Buffs |
+| DRK | Desperate Blows | Last Resort haste +2% | Haste (JA) |
+
+`//gi merits` lists the levels GearInfo reads for your current job.
 
 ### Troubleshooting
 
@@ -178,7 +209,8 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
 | `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts |
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF, STR / DEX / VIT / AGI and Spell Interruption Rate Down GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
-| `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
+| `//gi jp` | Lists the saved job point category ranks |
+| `//gi merits` | Lists the merits GearInfo counts for your current job |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
 | `//gi help` | Lists commands in game |

@@ -41,7 +41,10 @@ local JP_CATEGORIES = {
     [0x209] = {job = 'BLU', stat = 'macc'},
     [0x2A4] = {job = 'GEO', stat = 'mab'},
     [0x2A5] = {job = 'GEO', stat = 'macc'},
+    [0x141] = {job = 'BRD', stat = 'minne'},  -- Minne Effect, Defense +1 per rank (your own songs)
+    [0x143] = {job = 'BRD', stat = 'minuet'}, -- Minuet Effect, Attack +1 per rank (your own songs)
 }
+local JP_LABELS = {macc = 'Magic Accuracy', mab = 'Magic Atk. Bonus', minne = 'Minne Effect', minuet = 'Minuet Effect'}
 
 -- Windower's settings library lowercases keys when it loads the file, so
 -- keys are stored lowercase ("rdm_macc") to be found again after a reload.
@@ -105,7 +108,7 @@ function Magic.print_jp()
         local key = jp_key(c.job, c.stat)
         if store[key] then
             any = true
-            windower.add_to_chat(207, ('GearInfo JP: %s %s rank %s'):format(c.job, c.stat == 'macc' and 'Magic Accuracy' or 'Magic Atk. Bonus', tostring(store[key])))
+            windower.add_to_chat(207, ('GearInfo JP: %s %s rank %s'):format(c.job, JP_LABELS[c.stat] or c.stat, tostring(store[key])))
         end
     end
     if not any then
@@ -328,8 +331,9 @@ local function spell_skills(spell, equip)
     return list
 end
 
--- Magic accuracy for the given skill keys in the given gear.
-function Magic.compute(keys, equip, stats)
+-- Magic accuracy for the given skill keys in the given gear. With a spell,
+-- merits that only apply to that spell's element or type count too.
+function Magic.compute(keys, equip, stats, spell)
     local gear = Magic.gear_skills(equip)
     local r = {
         keys = keys,
@@ -341,6 +345,7 @@ function Magic.compute(keys, equip, stats)
         jp = Magic.jp_rank('macc'),
         manual = manual_macc or 0,
     }
+    r.merits, r.merit_parts = Merits.macc_for_spell(spell)
     local total = 0
     for _, key in ipairs(keys) do
         local base = Magic.base[key] or (player.skills and player.skills[key]) or 0
@@ -348,7 +353,7 @@ function Magic.compute(keys, equip, stats)
         r.skills[#r.skills + 1] = {name = SHORT[key] or key, base = base, gear = g, total = base + g}
         total = total + base + g
     end
-    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.manual
+    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.merits + r.manual
     return r
 end
 
@@ -356,7 +361,15 @@ function Magic.snapshot(spell_id, unconfirmed)
     local spell = res.spells[spell_id]
     if not spell or spell.type == 'Trust' then return end
     local equip = check_equipped()
-    local snap = Magic.compute(spell_skills(spell, equip), equip, get_equip_stats(equip))
+    local stats = get_equip_stats(equip)
+    local snap = Magic.compute(spell_skills(spell, equip), equip, stats, spell)
+    -- MAB for spells that deal magic damage: the general total plus merits
+    -- for this spell's element or type.
+    if spell.skill == 36 or spell.skill == 39 or (spell.skill == 43 and spell.physical == false) then
+        local m = Magic.mab(stats)
+        snap.mab_merits = Merits.mab_for_spell(spell)
+        snap.mab = m.total + snap.mab_merits
+    end
     snap.spell = spell.en
     snap.job = player.main_job
     snap.unconfirmed = unconfirmed
@@ -364,8 +377,8 @@ function Magic.snapshot(spell_id, unconfirmed)
     if Magic.debug then
         local parts = {}
         for _, sk in ipairs(snap.skills) do parts[#parts + 1] = ('%s %d (base %d + gear %d)'):format(sk.name, sk.total, sk.base, sk.gear) end
-        dbg('%s: %s | gear %d, weapon %d, buffs %d, job %d, jp %d, manual %d = %d%s',
-            spell.en, table.concat(parts, ', '), snap.gear_macc, snap.weapon, snap.buffs, snap.job_bonus, snap.jp, snap.manual,
+        dbg('%s: %s | gear %d, weapon %d, buffs %d, job %d, jp %d, merits %d, manual %d = %d%s',
+            spell.en, table.concat(parts, ', '), snap.gear_macc, snap.weapon, snap.buffs, snap.job_bonus, snap.jp, snap.merits, snap.manual,
             snap.total, unconfirmed and ' (midcast not confirmed)' or '')
         for slot, item in pairs(equip) do
             if type(item) == 'table' and item.en and item.en ~= '' then dbg('  %s: %s', slot, item.en) end
@@ -388,6 +401,11 @@ function Magic.live(equip, stats)
         keys = best and {best} or {}
     end
     local macc = Magic.compute(keys, equip, stats)
+    return {macc = macc, mab = Magic.mab(stats)}
+end
+
+-- Magic Atk. Bonus that applies to every spell.
+function Magic.mab(stats)
     local mab = {
         gear = stats['Magic Atk. Bonus'] or 0,
         buffs = (Buffs_inform and Buffs_inform['Magic Atk. Bonus']) or 0,
@@ -395,7 +413,7 @@ function Magic.live(equip, stats)
         jp = Magic.jp_rank('mab'),
     }
     mab.total = mab.gear + mab.buffs + mab.job_bonus + mab.jp
-    return {macc = macc, mab = mab}
+    return mab
 end
 
 -- ---------------------------------------------------------------------------

@@ -93,6 +93,15 @@ function determine_Base_tp_hit()
 	return tp_per_hit
 end
 
+-- SAM Store TP trait: I at 10 (+10), II at 30 (+15), III at 50 (+20),
+-- IV at 70 (+25), V at 90 (+30). A Master Level SAM support job can reach III.
+function sam_store_tp(level)
+	level = level or 0
+	if level >= 90 then return 30 elseif level >= 70 then return 25 elseif level >= 50 then return 20
+	elseif level >= 30 then return 15 elseif level >= 10 then return 10 end
+	return 0
+end
+
 function determine_stp()
 
 	local sub_job_tp = 0
@@ -105,13 +114,8 @@ function determine_stp()
 	
 	--log('player_has_sj ' .. tostring(player_has_sj))
 	if player_has_sj == true then
-		if player.sub_job == 'SAM' and player.sub_job_level < 10  then 
-			sub_job_tp = 0
-		elseif player.sub_job == 'SAM' and player.sub_job_level < 30 and  player.sub_job_level > 9 then 
-			sub_job_tp = 10
-		elseif player.sub_job == 'SAM' and player.sub_job_level < 50 and  player.sub_job_level > 31 then 
-			sub_job_tp = 15
-			--log('sub_job_tp = 15')
+		if player.sub_job == 'SAM' then
+			sub_job_tp = sam_store_tp(player.sub_job_level)
 		end
 	end
 	
@@ -154,14 +158,7 @@ function determine_stp()
 		--add_to_chat(122, '[Sub dw: ' .. sub_job_dw .. '] [Main dw: ' .. main_job_dw .. ']')
 	elseif player.main_job == 'SAM' then
 		--log('entered job traits function')
-		main_job_tp = 0
-		if player.main_job_level < 10  then main_job_tp = 0
-		elseif player.main_job_level < 30 and  player.main_job_level > 9 then main_job_tp = 10
-		elseif player.main_job_level < 50 and  player.main_job_level > 31 then main_job_tp = 15
-		elseif player.main_job_level < 70 and  player.main_job_level > 51 then main_job_tp = 20
-		elseif player.main_job_level < 90 and  player.main_job_level > 71 then main_job_tp = 25
-		elseif player.main_job_level < 100 and  player.main_job_level > 91 then main_job_tp = 30
-		end
+		main_job_tp = sam_store_tp(player.main_job_level)
 		
 	end
 	
@@ -456,4 +453,27 @@ function martial_arts_needed()
 	end
 	
 	return total_gear_MA, MA_needed
+end
+
+-- Store TP by source, for the STP row. Same terms the TP per hit uses:
+-- gear (plus //gi stp), job traits (SAM, BLU spells), SAM merits, job point
+-- gifts and buffs.
+function store_tp_parts()
+	local jp_bonus = 0
+	local jobjp = player.job_points and player.job_points[player.main_job:lower()]
+	local jp = jobjp and jobjp['jp_spent'] or 0
+	if Gifts[player.main_job] and Gifts[player.main_job]['Gifts'] then
+		for k, v in pairs(Gifts[player.main_job]['Gifts']) do
+			if k <= jp and v['Store TP Effect'] then jp_bonus = jp_bonus + v['Store TP Effect'] end
+		end
+	end
+	local t = {
+		gear = Gear_info['Store TP'] or 0,
+		traits = determine_stp() or 0,
+		merits = Merits.store_tp(),
+		jp = jp_bonus,
+		buffs = Buffs_inform['Store TP'] or 0,
+	}
+	t.total = t.gear + t.traits + t.merits + t.jp + t.buffs
+	return t
 end

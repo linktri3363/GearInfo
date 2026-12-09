@@ -425,10 +425,11 @@ function get_player_acc(stat_table)
 	Total_acc.dex = math.floor(stat_table['DEX'] * 0.75)
 	Total_acc.agi = math.floor(stat_table['AGI'] * 0.75)
 	
-	Total_acc.main = main_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy']
+	local merit_acc = Merits and Merits.accuracy() or 0
+	Total_acc.main = main_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy'] + merit_acc
 
 	if player.equipment.sub.id ~= 0 and player.equipment.sub.category == 'Weapon' and player.equipment.sub.damage then
-		Total_acc.sub = sub_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy']
+		Total_acc.sub = sub_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy'] + merit_acc
 	else
 		Total_acc.sub = 0
 	end
@@ -801,9 +802,9 @@ function print_acc_att()
 	chat(('weapon skill %s: reported by server %s, base used %s, + gear %d, + weapon %d = %d'):format(
 		weapon_skill ~= '' and weapon_skill or '(none)', tostring(player.skills and player.skills[key]),
 		tostring(player_base_skills and player_base_skills[key]), gear_skill, weapon_value, skill))
-	chat(('Accuracy: skill %d -> %d, DEX %d x0.75 -> %d, gear %d, job %d, buffs %d = %d'):format(
+	chat(('Accuracy: skill %d -> %d, DEX %d x0.75 -> %d, gear %d, job %d, merits %d, buffs %d = %d'):format(
 		skill, acc_from_skill(skill), dex, math.floor(dex * 0.75), full['Accuracy'], get_player_acc_from_job(),
-		Buffs_inform['Accuracy'], acc.main))
+		Merits.accuracy(), Buffs_inform['Accuracy'], acc.main))
 	local att = get_player_att(full)
 	chat(('Attack: 8 + skill %d + STR %d + gear %d + job %d + buffs %d -> %d (with %%-bonuses), server correction %+d = %d'):format(
 		skill, str, full['Attack'], get_player_att_from_job(), Buffs_inform['Attack'], att.main,

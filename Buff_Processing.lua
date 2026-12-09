@@ -398,8 +398,17 @@ function check_buffs()
 							temp['All_songs'] = All_songs
 							effects = Song_table.effect[1]
 						else
-							temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + (Song_table["Bard Bonus"][All_songs] * potency )
-							bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + (Song_table["Bard Bonus"][All_songs] * potency ))
+							-- Your own song: your merits and job point categories add on top.
+							local own = 0
+							local me = windower.ffxi.get_player()
+							if me and buff.Caster and buff.Caster:lower() == me.name:lower() then
+								own = Merits.song(buff.full_name)
+								local n = buff.full_name:lower()
+								if me.main_job == 'BRD' and n:find('minuet') then own = own + Magic.jp_rank('minuet') end
+								if me.main_job == 'BRD' and n:find('minne') then own = own + Magic.jp_rank('minne') end
+							end
+							temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + own + (Song_table["Bard Bonus"][All_songs] * potency )
+							bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + own + (Song_table["Bard Bonus"][All_songs] * potency ))
 							potency = potency + (All_songs / 10)+ 1
 							temp['potency'] = potency
 							temp['All_songs'] = All_songs
@@ -474,7 +483,10 @@ function calculate_total_haste()
 	end
 	
 	if buff_info.h_spikes and windower.ffxi.get_player().status == 1 then
-		if dancer_main then
+		if player.main_job == 'DNC' then
+			-- your own samba: 5% + 1% per Haste Samba Effect merit
+			Buffs_inform.ja_haste = Buffs_inform.ja_haste + Merits.haste_samba_self()
+		elseif dancer_main then
 			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 101
 		elseif DNC_main_in_party then
 			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 101

@@ -243,7 +243,20 @@ function Display:render(view)
     end
 
     if show.stp and view.stp then
-        row('STP', cs(COL.text, view.stp))
+        local s = view.stp
+        if type(s) == 'table' then
+            row('STP', cs(COL.good, s.total))
+            local function part(name, n)
+                if n ~= 0 then sub('STP', '+ ' .. name, cs(COL.text, ('%+d'):format(n))) end
+            end
+            part('Gear', s.gear)
+            part('Traits', s.traits)
+            part('Merits', s.merits)
+            part('JP', s.jp)
+            part('Buffs', s.buffs)
+        else
+            row('STP', cs(COL.text, s))
+        end
     end
 
     if show.dw and view.dw then
@@ -299,6 +312,7 @@ function Display:render(view)
         plus('MAcc', 'Buffs', m.buffs)
         plus('MAcc', 'Job', m.job_bonus)
         plus('MAcc', 'JP', m.jp)
+        plus('MAcc', 'Merits', m.merits or 0)
         plus('MAcc', 'Manual', m.manual)
 
         local b = view.magic.mab
@@ -330,8 +344,14 @@ function Display:render(view)
         plus('Buffs', c.buffs)
         plus('Job', c.job_bonus)
         plus('JP', c.jp or 0)
+        for _, mp in ipairs(c.merit_parts or {}) do plus('Merit: ' .. mp.name, mp.value) end
         plus('Manual', c.manual)
         sub('Cast', detail and 'Total' or 'MAcc', cs(COL.good, c.total))
+        if c.mab then
+            local v = cs(COL.good, c.mab)
+            if detail and (c.mab_merits or 0) ~= 0 then v = v .. cs(COL.dim, (' (%+d merits)'):format(c.mab_merits)) end
+            sub('Cast', 'MAB', v)
+        end
     end
 
     if (show.eva and view.eva) or (show.def and view.def) then
@@ -341,11 +361,16 @@ function Display:render(view)
         row('Defense', table.concat(parts, SEP))
     end
 
-    -- Spell Interruption Rate Down from gear (merits aren't visible to
-    -- GearInfo). 102% or more means physical hits can't interrupt you.
+    -- Spell Interruption Rate Down from gear and merits. 102% or more means
+    -- physical hits can't interrupt you.
     if show.sird and view.sird then
-        local v = view.sird
-        row('SIRD', cs(v >= 102 and COL.good or (v < 0 and COL.bad or COL.text), v .. '%'))
+        local s = view.sird
+        if type(s) ~= 'table' then s = {total = s, gear = s, merits = 0} end
+        row('SIRD', cs(s.total >= 102 and COL.good or (s.total < 0 and COL.bad or COL.text), s.total .. '%'))
+        if s.merits ~= 0 then
+            sub('SIRD', '+ Gear', cs(COL.text, s.gear .. '%'))
+            sub('SIRD', '+ Merits', cs(COL.text, s.merits .. '%'))
+        end
     end
 
     if #L > 0 then
@@ -385,7 +410,7 @@ function Display:demo()
         dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0}, stp = 30,
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
-        eva = 1100, def = 1350, sird = 15,
+        eva = 1100, def = 1350, sird = {total = 25, gear = 15, merits = 10},
         magic = {macc = {total = 1180, skills = {{name = 'Enfeebling', total = 572}}, gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0},
                  mab = {total = 192, gear = 164, buffs = 0, job_bonus = 28}},
         cast = {spell = 'Frazzle III', skills = {{name = 'Enfeebling', base = 500, gear = 72, total = 572}},

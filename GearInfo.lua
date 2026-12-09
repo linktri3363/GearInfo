@@ -42,6 +42,7 @@ require 'Action_Processing'
 require 'Buff_Processing'
 require 'Packet_parsing'
 Display = require('display')
+Merits = require('merits')
 Magic = require('magic')
 
 windower.register_event('load', function()
@@ -103,9 +104,10 @@ function options_load()
 		settings = config.load('data\\'..windower.ffxi.get_player().name..'_settings.xml',defaults)
 		-- /checkparam corrections saved before rank augments were counted
 		-- would now count those stats twice, so drop them once.
-		if (tonumber(settings.rank_augments) or 0) < 1 then
+		-- (2: RDM's Accuracy merit is counted now too.)
+		if (tonumber(settings.rank_augments) or 0) < 2 then
 			settings.checkparam = {}
-			settings.rank_augments = 1
+			settings.rank_augments = 2
 		end
 		settings:save('all')
 		Display:init(settings)
@@ -509,6 +511,8 @@ windower.register_event('addon command', function(command, ...)
 			list_gear_stats()
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
+		elseif command:lower() == 'merits' then
+			Merits.print()
 		elseif command:lower() == 'debug' then
 			log('Use //gi debug magic for debug output.')
 		elseif command:lower() == 'help' then
@@ -539,7 +543,8 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi acc\'' .. chat_white .. '  --  Show every term of main-hand Accuracy and Attack (skill, DEX, STR, gear, traits, buffs).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi traits\'' .. chat_white .. '  --  Show the Accuracy / Attack / Evasion / Defense from job traits, BLU spells and job point gifts.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi gear\'' .. chat_white .. '  --  List the accuracy, attack, evasion, defense and stats GearInfo reads from each equipped piece.')
-			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (updated each time you zone).')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the job point category ranks GearInfo has read (updated each time you zone).')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi merits\'' .. chat_white .. '  --  List the merits GearInfo counts for your current job.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')
@@ -984,7 +989,7 @@ function update()
 		end
 
 		if p.show_STP then
-			view.stp = Gear_info['Store TP'] + Buffs_inform['Store TP']
+			view.stp = store_tp_parts()
 		end
 
 		if p.show_dt_Stuff then
@@ -1027,7 +1032,9 @@ function update()
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
 		end
 		if p.show_SIRD then
-			view.sird = Gear_info['Spell interruption rate down'] or 0
+			local gear_sird = Gear_info['Spell interruption rate down'] or 0
+			local merit_sird = Merits.sird()
+			view.sird = {gear = gear_sird, merits = merit_sird, total = gear_sird + merit_sird}
 		end
 		if p.show_magic then
 			view.magic = Magic.live(current_equip, Gear_info)
