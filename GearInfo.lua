@@ -727,6 +727,23 @@ function calibrate_attack_defense(server_attack, server_defense)
 	end
 end
 
+-- Decoded extdata of the item in an equipment slot (rank, path, augments).
+-- Rank-augmented gear (Limbus, Odyssey, JSE necks...) only carries its rank
+-- here, not the stats the rank gives.
+function equipped_extdata(slot)
+	local eq = windower.ffxi.get_items().equipment
+	local index, bag = eq[slot], eq[slot .. '_bag']
+	if not index or index == 0 then return nil end
+	local item = windower.ffxi.get_items(bag, index)
+	if not item or not item.extdata then return nil end
+	local ok, ext = pcall(Extdata.decode, item)
+	ext = ok and type(ext) == 'table' and ext or {}
+	local hex = {}
+	for i = 1, math.min(#item.extdata, 12) do hex[#hex + 1] = ('%02X'):format(item.extdata:byte(i)) end
+	ext.raw = table.concat(hex, ' ')
+	return ext
+end
+
 -- Per-piece accuracy, attack, evasion and defense, to find misread gear
 function list_gear_stats()
 	local order = {'main','sub','range','ammo','head','neck','left_ear','right_ear','body','hands','left_ring','right_ring','back','waist','legs','feet'}
@@ -744,7 +761,15 @@ function list_gear_stats()
 					t[k] = (t[k] or 0) + v
 				end
 			end
-			windower.add_to_chat(207, ('GearInfo gear: %s  %s  [%s]'):format(slot, item.en, table.concat(parts, ', ')))
+			local ext = equipped_extdata(slot)
+			local rank = ''
+			if ext and ext.rank then
+				rank = ('  (Rank %d%s)'):format(ext.rank, ext.path and (', path ' .. ext.path) or '')
+			end
+			windower.add_to_chat(207, ('GearInfo gear: %s  %s  [%s]%s'):format(slot, item.en, table.concat(parts, ', '), rank))
+			if Magic and Magic.debug and ext then
+				Magic.dbg('  extdata: system %s, rank %s, path %s, raw %s', tostring(ext.augment_system), tostring(ext.rank), tostring(ext.path), ext.raw or '')
+			end
 		end
 	end
 	local tot = {}
