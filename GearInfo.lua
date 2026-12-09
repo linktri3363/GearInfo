@@ -73,9 +73,30 @@ windower.register_event('load', function()
 			f:write('return {}')
 			f:close()
 		end
-		
+		restore_buffs()
 	end
 end)
+
+-- After "//lua r gearinfo" the buff list starts empty and would stay that way
+-- until the next buff change. Fill it from the last full buff packet Windower
+-- kept (it has end times), or else from Windower's own buff list (no times).
+-- Both are local reads: nothing is sent to the server.
+function restore_buffs()
+	if next(_ExtraData.player.buff_details or {}) then return end
+	local last = windower.packets.last_incoming(0x063)
+	if last and last:byte(0x05) == 0x09 then
+		local ok = pcall(parse.i[0x063], last)
+		if ok and next(_ExtraData.player.buff_details or {}) then return end
+	end
+	local p = windower.ffxi.get_player()
+	local list = {}
+	for _, id in ipairs((p and p.buffs) or {}) do
+		if id ~= 255 and id ~= 0 and res.buffs[id] then
+			list[#list + 1] = {id = id, name = res.buffs[id].name, buff = res.buffs[id]}
+		end
+	end
+	_ExtraData.player.buff_details = list
+end
 
 windower.register_event('logout', function()
 	Display:hide()
@@ -108,9 +129,11 @@ function options_load()
 		-- /checkparam corrections saved before rank augments were counted
 		-- would now count those stats twice, so drop them once.
 		-- (2: RDM's Accuracy merit is counted now too.)
-		if (tonumber(settings.rank_augments) or 0) < 2 then
+		-- (3: food is counted now; a correction saved with food on would
+		-- count it twice.)
+		if (tonumber(settings.rank_augments) or 0) < 3 then
 			settings.checkparam = {}
-			settings.rank_augments = 2
+			settings.rank_augments = 3
 		end
 		-- the description parser changed since the gear file was made: re-parse
 		-- once the inventory has loaded (see the prerender loop)

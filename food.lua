@@ -131,9 +131,13 @@ function Food.update(buff_details)
         Food.id, Food.unknown, Food.ends = Food.pending.id, false, ends
         Food.pending = nil
         save()
-    elseif settings and settings.food and tonumber(settings.food.id)
-        and math.abs((tonumber(settings.food.ends) or 0) - ends) < 10 then
-        Food.id, Food.unknown, Food.ends = tonumber(settings.food.id), false, ends
+    elseif settings and settings.food and tonumber(settings.food.id) and (
+        -- same Food status as when it was saved (end times agree), or, with no
+        -- end time known (buffs read from Windower's list after a reload), a
+        -- saved food that hasn't run out yet
+        (ends > 0 and math.abs((tonumber(settings.food.ends) or 0) - ends) < 10)
+        or (ends == 0 and (tonumber(settings.food.ends) or 0) > os.time())) then
+        Food.id, Food.unknown, Food.ends = tonumber(settings.food.id), false, ends > 0 and ends or tonumber(settings.food.ends)
     else
         Food.unknown = true
     end
