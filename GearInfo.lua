@@ -221,7 +221,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_STP = false
 			settings.player.show_DW_Stuff = false
 			settings.player.show_MA_Stuff = false
-			log('All display settings set to false to hide display.')
+			log('Hiding every row. //gi show all brings them back.')
 			settings:save('all')
 		elseif command:lower() == 'update' then
 			last_gs_command = nil
@@ -403,7 +403,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_STP = true
 				settings.player.show_DW_Stuff = true
 				settings.player.show_MA_Stuff = true
-				log('All display settings set to true to shall all the display.')
+				log('Showing every row.')
 			end
 			settings:save('all')
 		elseif command:lower() == 'move' then
