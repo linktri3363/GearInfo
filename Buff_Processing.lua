@@ -1,5 +1,39 @@
 buff_info = {h_spikes = false }
 
+-- Make _ExtraData.player.buff_details hold exactly the buffs Windower says
+-- you have (same ids, same counts), keeping each kept entry's details.
+function sync_buffs_with_client()
+	local p = windower.ffxi.get_player()
+	if not (p and p.buffs) then return end
+	local want = {}
+	for _, id in pairs(p.buffs) do
+		if id and id ~= 255 and id ~= 0 then want[id] = (want[id] or 0) + 1 end
+	end
+	local details = _ExtraData.player.buff_details or {}
+	local kept, used, changed = {}, {}, false
+	for _, b in pairs(details) do
+		if type(b) == 'table' and b.id and (used[b.id] or 0) < (want[b.id] or 0) then
+			used[b.id] = (used[b.id] or 0) + 1
+			kept[#kept + 1] = b
+		else
+			changed = true
+		end
+	end
+	for id, n in pairs(want) do
+		for _ = (used[id] or 0) + 1, n do
+			if res.buffs[id] then
+				kept[#kept + 1] = {id = id, name = res.buffs[id].name, buff = res.buffs[id]}
+				changed = true
+			end
+		end
+	end
+	if changed then
+		for k in pairs(details) do details[k] = nil end
+		for i, b in ipairs(kept) do details[i] = b end
+		_ExtraData.player.buff_details = details
+	end
+end
+
 function check_buffs()
 	
 	-- check party members for pet (luopan) and if they have a geo bubble cast recently as they dont appear instantly
@@ -29,6 +63,11 @@ function check_buffs()
 	local song_found = false
 	local song_found2 = false
 	
+	-- GearInfo's buff list (from the buff packets, with end times) checked
+	-- against Windower's live list of your buffs, so a buff that's gone is
+	-- dropped and one that's missing is added even if a packet was missed.
+	sync_buffs_with_client()
+
 	-- where you stand relative to your target, for positional bonuses
 	local pos, pos_mob = Abilities.position()
 	local food_before = Food.id
