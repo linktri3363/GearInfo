@@ -781,6 +781,33 @@ local function from_job(trait, spell_trait, gift_name)
 	return math.max(main, sub, blu) + job_gift_value(gift_name)
 end
 
+-- //gi acc: every term of main-hand Accuracy and Attack, to compare with
+-- /checkparam and the in-game Combat Skills menu
+function print_acc_att()
+	local chat = function(s) windower.add_to_chat(207, 'GearInfo acc: ' .. s) end
+	local stats = get_equip_stats(check_equipped())
+	local full = deep_copy(stats)
+	local weapon_skill = full['main'].skill
+	local gear_skill = (weapon_skill ~= '' and tonumber(full[weapon_skill .. ' skill'])) or 0
+	local weapon_value = full['main'].value
+	local key = weapon_skill:lower():gsub(' ', '_')
+	local acc = get_player_acc(full)
+	local skill = full['main'].value
+	local dex = full['DEX'] + Buffs_inform['DEX']
+	local str = full['STR'] + Buffs_inform['STR']
+	chat(('weapon skill %s: reported by server %s, base used %s, + gear %d, + weapon %d = %d'):format(
+		weapon_skill ~= '' and weapon_skill or '(none)', tostring(player.skills and player.skills[key]),
+		tostring(player_base_skills and player_base_skills[key]), gear_skill, weapon_value, skill))
+	chat(('Accuracy: skill %d -> %d, DEX %d x0.75 -> %d, gear %d, job %d, buffs %d = %d'):format(
+		skill, acc_from_skill(skill), dex, math.floor(dex * 0.75), full['Accuracy'], get_player_acc_from_job(),
+		Buffs_inform['Accuracy'], acc.main))
+	local att = get_player_att(full)
+	chat(('Attack: 8 + skill %d + STR %d + gear %d + job %d + buffs %d -> %d (with %%-bonuses), server correction %+d = %d'):format(
+		skill, str, full['Attack'], get_player_att_from_job(), Buffs_inform['Attack'], att.main,
+		player.attack_offset or 0, att.main + (player.attack_offset or 0)))
+	chat('Compare the skill with Status > Combat Skills in game, and the totals with /checkparam.')
+end
+
 -- //gi traits: where each trait value comes from
 function print_traits()
 	local rows = {

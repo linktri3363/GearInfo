@@ -489,6 +489,8 @@ windower.register_event('addon command', function(command, ...)
 					key:upper(), tostring(c.acc or '-'), tostring(c.acc_sub or '-'), tostring(c.att_sub or '-'), tostring(c.eva or '-'),
 					player.attack_offset or 0, player.defense_offset or 0))
 			end
+		elseif command:lower() == 'acc' then
+			print_acc_att()
 		elseif command:lower() == 'traits' then
 			print_traits()
 		elseif command:lower() == 'gear' then
@@ -522,6 +524,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi stp #\'' .. chat_white .. '  --  Change # to + or - \'Store TP\' manually. eg. ' .. chat_yellow .. ' \/\/gi stp +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi stp 10')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dt\'' .. chat_white .. '  --  List the damage taken GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi checkparam [clear]\'' .. chat_white .. '  --  Show (or clear) the Acc / Eva corrections saved from your last /checkparam on this job.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi acc\'' .. chat_white .. '  --  Show every term of main-hand Accuracy and Attack (skill, DEX, STR, gear, traits, buffs).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi traits\'' .. chat_white .. '  --  Show the Accuracy / Attack / Evasion / Defense from job traits, BLU spells and job point gifts.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi gear\'' .. chat_white .. '  --  List the accuracy, attack, evasion, defense and stats GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the Magic Accuracy / MAB job point ranks GearInfo has read (updated each time you zone).')

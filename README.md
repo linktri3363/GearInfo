@@ -172,6 +172,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi updategs [true/false]` | Toggles sending info to GearSwap |
 | `//gi dt` | Lists the DT / PDT / MDT / BDT GearInfo reads from each equipped piece |
 | `//gi checkparam [clear]` | Shows (or clears) the Acc / Eva corrections saved from /checkparam for the current job |
+| `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
 | `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts |
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF and STR / DEX / VIT / AGI GearInfo reads from each equipped piece |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
