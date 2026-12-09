@@ -45,6 +45,7 @@ local SEC = {
     Defense = {255, 235, 150},
     SIRD    = {190, 140, 255},
     Food    = {255, 200, 120},
+    Debuffs = {255, 110, 110},
     Magic   = {150, 200, 255},
     MAcc    = {150, 200, 255},
     MAB     = {150, 200, 255},
@@ -381,6 +382,24 @@ function Display:render(view)
         local b = (view.positional or {}).eva
         if b and show.eva then
             sub('Defense', '+ ' .. b.label, cs(b.active and COL.good or COL.dim, ('%+d Eva'):format(b.value) .. (b.active and '' or '  (not counted)')))
+        end
+    end
+
+    -- Debuffs on you and what they take off the rows above (already
+    -- included). Acc / Eva need a /checkparam to measure; MAcc / MAB can't be.
+    if show.debuffs and view.debuffs then
+        local d = view.debuffs
+        row('Debuffs', cs(COL.bad, table.concat(d.names, ', ')))
+        local parts = {}
+        for _, pt in ipairs(d.parts) do
+            parts[#parts + 1] = cs(COL.dim, pt.label .. ' ') .. cs(COL.text, ('%+d'):format(pt.value))
+        end
+        if #parts > 0 then sub('Debuffs', '', table.concat(parts, SEP)) end
+        if #d.missing > 0 then
+            sub('Debuffs', '', cs(COL.warn, table.concat(d.missing, ', ') .. ' ?') .. cs(COL.dim, '  /checkparam to measure'))
+        end
+        if #d.uncounted > 0 then
+            sub('Debuffs', '', cs(COL.dim, table.concat(d.uncounted, ', ') .. ' not counted'))
         end
     end
 

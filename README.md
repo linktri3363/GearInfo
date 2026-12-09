@@ -49,6 +49,7 @@ Acc      1320 / 1290
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. See [Accuracy, Attack, Evasion and Defense](#accuracy-attack-evasion-and-defense) |
 | **SIRD** | Spell Interruption Rate Down from gear (rank augments included) and merits, with **+ Gear** / **+ Merits** under it when you have the merit. Green at 102% or more, where physical hits can no longer interrupt you |
 | **STP** | Total Store TP, with the parts under it: gear (and `//gi stp`), job traits (SAM, BLU spells), SAM merits, job point gifts, buffs, food |
+| **Debuffs** | Debuffs on you that lower the rows above, and what they take off (already included). **Acc ? / Eva ?** means `/checkparam` yourself to measure them; MAcc and MAB debuffs are listed as not counted |
 | **Food** | The food you ate and what it adds right now (Acc, Att, RAcc, RAtt, Eva, MAcc, MAB). Shows **unknown** if you ate before GearInfo loaded: set it with `//gi food <name>` |
 | **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job, + JP, + Manual; zero lines are hidden). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
@@ -62,7 +63,7 @@ Acc      1320 / 1290
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
-| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `sird`, `food`, `magic`, `cast`, `detail` (Last Cast breakdown), or `all` |
+| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `sird`, `food`, `debuffs`, `magic`, `cast`, `detail` (Last Cast breakdown), or `all` |
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.
@@ -199,6 +200,15 @@ Windower reports your merit levels from the merit data the server sends at login
 GearInfo sees which food you ate: when you finish using an item and the Food status appears within a few seconds, that item was your food. It's saved with the status's end time, so reloading GearInfo keeps it; if you ate before GearInfo was loaded, the Food row says **unknown** and `//gi food <name>` sets it (part of the name is enough).
 
 Effects are read from the food's own description, leaving out pet effects and conditional text. Flat bonuses ("Magic Accuracy+10") are added as they are. Percentage bonuses ("Accuracy+15% (Max. 72)") are worked out last, from your total without food, and stop at the cap; for Magic Accuracy, only the Magic Accuracy stat and the main-hand weapon's Magic Accuracy skill count toward the percentage, not magic skill. Food STR, DEX, AGI and the like are already in the stats the server sends, and main-hand Attack and Defense come from the server, so those aren't added again.
+
+### Debuffs
+
+The game tells the client that you have a debuff, not how strong it is, and a monster's Accuracy Down or Bio can take off any amount. GearInfo gets the real effect where the game reports it:
+
+- **Attack and Defense** (Attack Down, Bio, Defense Down, Dia): main-hand Attack and Defense come from the server, so they're exact. The off hand is scaled by the same ratio.
+- **STR, DEX, VIT, AGI Down** (and Drown, Rasp, Choke, Frost): these lower the stats the server sends, which GearInfo already uses.
+- **Accuracy and Evasion** (Accuracy Down, Blindness, Flash, Evasion Down): the server doesn't send these. `/checkparam` yourself while the debuff is on and GearInfo measures it, keeps the measurement until the debuffs on that stat change, and saves no correction.
+- **Magic Accuracy and MAB** (Magic Acc. Down, Addle, Magic Atk. Down): not sent and not shown by `/checkparam`, so they're listed as not counted.
 
 ### How gear is read
 

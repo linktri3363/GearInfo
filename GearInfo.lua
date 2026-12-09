@@ -46,6 +46,7 @@ Merits = require('merits')
 Abilities = require('abilities')
 Hate = require('hatelist')
 Food = require('food')
+Debuffs = require('debuffs')
 Magic = require('magic')
 
 windower.register_event('load', function()
@@ -246,6 +247,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_Defence = false
 			settings.player.show_SIRD = false
 			settings.player.show_food = false
+			settings.player.show_debuffs = false
 			settings.player.show_magic = false
 			settings.player.show_cast = false
 			settings.player.show_STP = false
@@ -351,6 +353,9 @@ windower.register_event('addon command', function(command, ...)
 			elseif sub == 'food' then
 				settings.player.show_food = not settings.player.show_food
 				log('Show Food = '..tostring(settings.player.show_food))
+			elseif sub == 'debuffs' or sub == 'debuff' then
+				settings.player.show_debuffs = not settings.player.show_debuffs
+				log('Show Debuffs = '..tostring(settings.player.show_debuffs))
 			elseif sub == 'sird' then
 				settings.player.show_SIRD = not settings.player.show_SIRD
 				log('Show Spell Interruption Rate Down = '..tostring(settings.player.show_SIRD))
@@ -432,6 +437,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_Defence = true
 				settings.player.show_SIRD = true
 				settings.player.show_food = true
+				settings.player.show_debuffs = true
 				settings.player.show_magic = true
 				settings.player.show_cast = true
 				settings.player.show_STP = true
@@ -772,6 +778,9 @@ windower.register_event('action message', function(actor_id, target_id, actor_in
 		local key = job_key()
 		local cal = settings.checkparam[key] or {}
 		local c = combat_values(get_equip_stats(check_equipped()))
+		-- With a debuff on, the difference is the debuff: keep it as a
+		-- measurement until the debuffs change, and save nothing.
+		if Debuffs.measure(message_id, param_1, param_2, c, cal) then return end
 		if message_id == 712 then
 			cal.acc = param_1 - c.acc_main
 			if Magic and Magic.debug then Magic.dbg('checkparam main: Acc %d vs GearInfo %d (%+d), Att %d vs GearInfo %d', param_1, c.acc_main, cal.acc, param_2, c.att_main + (player.attack_offset or 0)) end
@@ -799,6 +808,10 @@ function calibrate_attack_defense(server_attack, server_defense)
 	local att, def = c.att_main, c.def
 	player.attack_offset = server_attack - att
 	player.defense_offset = server_defense - def
+	-- Offsets taken with no debuff on: what Attack Down / Defense Down take
+	-- off is the difference from these.
+	if not Debuffs.live_affects('att') then player.clean_attack_offset = player.attack_offset end
+	if not Debuffs.live_affects('def') then player.clean_defense_offset = player.defense_offset end
 	if Magic and Magic.debug then
 		Magic.dbg('Attack: GearInfo %d, server %d, offset %+d | Defense: GearInfo %d, server %d, offset %+d',
 			att, server_attack, player.attack_offset, def, server_defense, player.defense_offset)
@@ -1037,7 +1050,7 @@ function update()
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
 				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic, cast = p.show_cast,
-				sird = p.show_SIRD, food = p.show_food,
+				sird = p.show_SIRD, food = p.show_food, debuffs = p.show_debuffs ~= false,
 			},
 		}
 
@@ -1088,10 +1101,11 @@ function update()
 			-- it's given; attack, evasion and defense need those, so build them on one copy.
 			local c = combat_values(Gear_info)
 			local cal = checkparam_offsets()
+			local dm = Debuffs.measured or {}
 			if p.show_acc_Stuff then
 				view.acc = {
-					main = c.acc_main + (cal.acc or 0),
-					sub = c.acc_sub > 0 and c.acc_sub + (cal.acc_sub or cal.acc or 0) or 0,
+					main = c.acc_main + (cal.acc or 0) + (dm.acc or 0),
+					sub = c.acc_sub > 0 and c.acc_sub + (cal.acc_sub or cal.acc or 0) + (dm.acc_sub or dm.acc or 0) or 0,
 					range = c.acc_range,
 				}
 			end
@@ -1099,16 +1113,30 @@ function update()
 				-- Main hand lined up with the server's Attack (stats packet); off hand
 				-- with /checkparam if it's been run on this job, else the same offset.
 				local off = player.attack_offset or 0
+				local sub = 0
+				if c.att_sub > 0 then
+					if cal.att_sub then
+						-- saved correction is from a clean /checkparam: scale it by
+						-- what the debuffs take off the main hand
+						local clean = player.clean_attack_offset or off
+						sub = Debuffs.off_hand_attack(c.att_sub + cal.att_sub, c.att_main + clean, c.att_main + off)
+					else
+						sub = c.att_sub + off + (dm.att_sub or 0)
+					end
+				end
 				view.att = {
 					main = c.att_main + off,
-					sub = c.att_sub > 0 and c.att_sub + (cal.att_sub or off) or 0,
+					sub = sub,
 					range = c.att_range,
 				}
 			end
-			if p.show_Evasion then view.eva = c.eva + (cal.eva or 0) end
+			if p.show_Evasion then view.eva = c.eva + (cal.eva or 0) + (dm.eva or 0) end
 			-- positional bonuses (Innin, Yonin, Ambush): shown dim when not counted
 			view.positional = Abilities.positional
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
+		end
+		if p.show_debuffs ~= false then
+			view.debuffs = Debuffs.view()
 		end
 		if p.show_food then
 			view.food = {name = Food.name(), unknown = Food.unknown, applied = Food.applied}
@@ -1177,7 +1205,8 @@ frame_count = 0
 PARSER_VERSION = 3
 pending_reparse = false
 PLAYER_KEEP = {'equipment', 'stats', 'position', 'stats_added', 'stats_other',
-	'server_attack', 'server_defense', 'attack_offset', 'defense_offset'}
+	'server_attack', 'server_defense', 'attack_offset', 'defense_offset',
+	'clean_attack_offset', 'clean_defense_offset'}
 windower.register_event('prerender',function()
     if frame_count%15 == 0 and windower.ffxi.get_info().logged_in then
         -- Windower's player table is fetched fresh; keep what GearInfo learned

@@ -72,6 +72,7 @@ function check_buffs()
 	local pos, pos_mob = Abilities.position()
 	local food_before = Food.id
 	Food.update(_ExtraData.player.buff_details)
+	Debuffs.update(_ExtraData.player.buff_details)
 
 	-- When buffs or food change, the server's Attack/Defense (stats packet)
 	-- and GearInfo's own numbers change at slightly different moments; line

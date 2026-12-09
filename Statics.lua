@@ -103,6 +103,7 @@ defaults.player.show_Evasion = false
 defaults.player.show_Defence = false
 defaults.player.show_SIRD = true
 defaults.player.show_food = true
+defaults.player.show_debuffs = true
 defaults.player.show_magic = false
 defaults.player.show_cast = true
 defaults.player.cast_detail = false
