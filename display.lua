@@ -44,6 +44,7 @@ local SEC = {
     Att     = {255, 235, 150},
     Defense = {255, 235, 150},
     SIRD    = {190, 140, 255},
+    Food    = {255, 200, 120},
     Magic   = {150, 200, 255},
     MAcc    = {150, 200, 255},
     MAB     = {150, 200, 255},
@@ -256,6 +257,7 @@ function Display:render(view)
             part('Merits', s.merits)
             part('JP', s.jp)
             part('Buffs', s.buffs)
+            part('Food', s.food or 0)
         else
             row('STP', cs(COL.text, s))
         end
@@ -326,6 +328,7 @@ function Display:render(view)
         plus('MAcc', 'Job', m.job_bonus)
         plus('MAcc', 'JP', m.jp)
         plus('MAcc', 'Merits', m.merits or 0)
+        plus('MAcc', 'Food', m.food or 0)
         plus('MAcc', 'Manual', m.manual)
 
         local b = view.magic.mab
@@ -334,6 +337,7 @@ function Display:render(view)
         plus('MAB', 'Buffs', b.buffs)
         plus('MAB', 'Job', b.job_bonus)
         plus('MAB', 'JP', b.jp)
+        plus('MAB', 'Food', b.food or 0)
     end
 
     if show.cast and view.cast then
@@ -358,6 +362,7 @@ function Display:render(view)
         plus('Buffs', c.buffs)
         plus('Job', c.job_bonus)
         plus('JP', c.jp or 0)
+        plus('Food', c.food or 0)
         for _, mp in ipairs(c.merit_parts or {}) do plus('Merit: ' .. mp.name, mp.value) end
         plus('Manual', c.manual)
         sub('Cast', detail and 'Total' or 'MAcc', cs(COL.good, c.total))
@@ -376,6 +381,23 @@ function Display:render(view)
         local b = (view.positional or {}).eva
         if b and show.eva then
             sub('Defense', '+ ' .. b.label, cs(b.active and COL.good or COL.dim, ('%+d Eva'):format(b.value) .. (b.active and '' or '  (not counted)')))
+        end
+    end
+
+    -- Food: what you ate and what it adds to the rows above (Accuracy etc.
+    -- already include it).
+    if show.food and view.food and (view.food.name or view.food.unknown) then
+        local f = view.food
+        if f.name then
+            row('Food', cs(COL.text, f.name))
+            local parts = {}
+            for _, k in ipairs({'Acc', 'Att', 'RAcc', 'RAtt', 'Eva', 'MAcc', 'MAB'}) do
+                local v = f.applied and f.applied[k]
+                if v and v ~= 0 then parts[#parts + 1] = cs(COL.dim, k .. ' ') .. cs(COL.text, ('%+d'):format(v)) end
+            end
+            if #parts > 0 then sub('Food', '', table.concat(parts, SEP)) end
+        else
+            row('Food', cs(COL.warn, 'unknown') .. cs(COL.dim, '  //gi food <name>'))
         end
     end
 

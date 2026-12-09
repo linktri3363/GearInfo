@@ -359,7 +359,10 @@ function Magic.compute(keys, equip, stats, spell)
         r.skills[#r.skills + 1] = {name = SHORT[key] or key, base = base, gear = g, total = base + g}
         total = total + base + g
     end
-    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.merits + r.manual
+    -- food %: only the Magic Accuracy stat and main-hand Magic Accuracy skill
+    -- count (not magic skill)
+    r.food = Food.apply('Magic Accuracy', r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.merits, 'MAcc')
+    r.total = total + r.gear_macc + r.weapon + r.buffs + r.job_bonus + r.jp + r.merits + r.manual + r.food
     return r
 end
 
@@ -419,7 +422,8 @@ function Magic.mab(stats)
         job_bonus = Magic.mab_from_job(),
         jp = Magic.jp_rank('mab'),
     }
-    mab.total = mab.gear + mab.buffs + mab.job_bonus + mab.jp
+    mab.food = Food.apply('Magic Atk. Bonus', mab.gear + mab.buffs + mab.job_bonus + mab.jp, 'MAB')
+    mab.total = mab.gear + mab.buffs + mab.job_bonus + mab.jp + mab.food
     return mab
 end
 

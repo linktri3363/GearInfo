@@ -45,6 +45,7 @@ Display = require('display')
 Merits = require('merits')
 Abilities = require('abilities')
 Hate = require('hatelist')
+Food = require('food')
 Magic = require('magic')
 
 windower.register_event('load', function()
@@ -219,6 +220,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_Evasion = false
 			settings.player.show_Defence = false
 			settings.player.show_SIRD = false
+			settings.player.show_food = false
 			settings.player.show_magic = false
 			settings.player.show_cast = false
 			settings.player.show_STP = false
@@ -321,6 +323,9 @@ windower.register_event('addon command', function(command, ...)
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
+			elseif sub == 'food' then
+				settings.player.show_food = not settings.player.show_food
+				log('Show Food = '..tostring(settings.player.show_food))
 			elseif sub == 'sird' then
 				settings.player.show_SIRD = not settings.player.show_SIRD
 				log('Show Spell Interruption Rate Down = '..tostring(settings.player.show_SIRD))
@@ -401,6 +406,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_Evasion = true
 				settings.player.show_Defence = true
 				settings.player.show_SIRD = true
+				settings.player.show_food = true
 				settings.player.show_magic = true
 				settings.player.show_cast = true
 				settings.player.show_STP = true
@@ -532,6 +538,8 @@ windower.register_event('addon command', function(command, ...)
 			Magic.print_jp()
 		elseif command:lower() == 'merits' then
 			Merits.print()
+		elseif command:lower() == 'food' then
+			Food.command(args)
 		elseif command:lower() == 'debug' then
 			log('Use //gi debug magic for debug output.')
 		elseif command:lower() == 'help' then
@@ -564,6 +572,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi gear\'' .. chat_white .. '  --  List the accuracy, attack, evasion, defense and stats GearInfo reads from each equipped piece.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi jp\'' .. chat_white .. '  --  List the job point category ranks GearInfo has read (updated each time you zone).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi merits\'' .. chat_white .. '  --  List the merits GearInfo counts for your current job.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi food [name|clear]\'' .. chat_white .. '  --  Show your food\'s effects, or set it if you ate before GearInfo loaded.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi debug magic\'' .. chat_white .. '  --  Toggle magic debug output: skill updates, job point packets, and each cast\'s breakdown.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi macc #\'' .. chat_white .. '  --  Add # Magic Accuracy to the cast snapshot for things GearInfo can\'t see (job point categories, etc).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dw #\'' .. chat_white .. '  --  Change # to + or - \'Dual Wield\' manually. eg. ' .. chat_yellow .. ' \/\/gi dw +10'.. chat_white ..' or ' .. chat_yellow  .. '\/\/gi dw 10')
@@ -974,6 +983,7 @@ function update()
 
 	local current_equip = check_equipped()
 	Gear_info = get_equip_stats(current_equip)
+	Food.applied = {}
 	Total_haste = get_total_haste()
 	DW_needed = dual_wield_needed()
 
@@ -992,7 +1002,7 @@ function update()
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
 				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic, cast = p.show_cast,
-				sird = p.show_SIRD,
+				sird = p.show_SIRD, food = p.show_food,
 			},
 		}
 
@@ -1064,6 +1074,9 @@ function update()
 			-- positional bonuses (Innin, Yonin, Ambush): shown dim when not counted
 			view.positional = Abilities.positional
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
+		end
+		if p.show_food then
+			view.food = {name = Food.name(), unknown = Food.unknown, applied = Food.applied}
 		end
 		if p.show_SIRD then
 			local gear_sird = Gear_info['Spell interruption rate down'] or 0

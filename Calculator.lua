@@ -4,7 +4,7 @@ function get_tp_per_hit()
 	local tp_per_hit_zanshin = 0
 	local Job_STP = determine_stp()
 	local Return_table = T{}
-	local buff = Buffs_inform['Store TP']
+	local buff = Buffs_inform['Store TP'] + Food.bonus('Store TP', 0)
 	
 	local jp_tp_bonus = 0
 	local jp = player.job_points[player.main_job:lower()]['jp_spent']
@@ -479,7 +479,8 @@ function store_tp_parts()
 		merits = Merits.store_tp(),
 		jp = jp_bonus,
 		buffs = Buffs_inform['Store TP'] or 0,
+		food = Food.bonus('Store TP', 0),
 	}
-	t.total = t.gear + t.traits + t.merits + t.jp + t.buffs
+	t.total = t.gear + t.traits + t.merits + t.jp + t.buffs + t.food
 	return t
 end

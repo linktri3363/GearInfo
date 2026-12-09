@@ -518,19 +518,23 @@ function get_player_acc(stat_table)
 	
 	local merit_acc = Merits and Merits.accuracy() or 0
 	Total_acc.main = main_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy'] + merit_acc
+	Total_acc.main = Total_acc.main + Food.apply('Accuracy', Total_acc.main, 'Acc')
 
 	if player.equipment.sub.id ~= 0 and player.equipment.sub.category == 'Weapon' and player.equipment.sub.damage then
 		Total_acc.sub = sub_acc_skill + math.floor((stat_table['DEX']+ Buffs_inform['DEX']) * 0.75) + stat_table['Accuracy'] + get_player_acc_from_job() + Buffs_inform['Accuracy'] + merit_acc
+		Total_acc.sub = Total_acc.sub + Food.apply('Accuracy', Total_acc.sub)
 	else
 		Total_acc.sub = 0
 	end
 	if player.equipment.range.id ~= 0 and player.equipment.range.category == 'Weapon' and player.equipment.range['damage'] then
 		Total_acc.range = ranged_acc_skill + math.floor((stat_table['AGI']+ Buffs_inform['AGI']) * 0.75) + stat_table['Ranged Accuracy'] + get_player_acc_from_job() + Buffs_inform['Ranged Accuracy']
+		Total_acc.range = Total_acc.range + Food.apply('Ranged Accuracy', Total_acc.range, 'RAcc')
 	else
 		Total_acc.range = 0
 	end
 	if player.equipment.ammo.id ~= 0 and player.equipment.ammo.category == 'Weapon' and player.equipment.ammo['damage'] then
 		Total_acc.ammo = ammo_acc_skill + math.floor((stat_table['AGI']+ Buffs_inform['AGI']) * 0.75) + stat_table['Ranged Accuracy'] + get_player_acc_from_job() + Buffs_inform['Ranged Accuracy']
+		Total_acc.ammo = Total_acc.ammo + Food.apply('Ranged Accuracy', Total_acc.ammo, 'RAcc')
 	else
 		Total_acc.ammo = 0
 	end
@@ -560,20 +564,20 @@ function get_player_att(stat_table)
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + get_smite() + multi))
-		Total_att.main = BA_multi
+		Total_att.main = BA_multi + Food.apply('Attack', BA_multi, 'Att')
 		--print(base_attack, get_smite(), multi, Buffs_inform['Attack perc'])
 	-- Attack (H2H)
 	elseif stat_table['main']['skill'] == 'Hand-to-Hand' then
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + get_smite() + multi))
-		Total_att.main = BA_multi
+		Total_att.main = BA_multi + Food.apply('Attack', BA_multi, 'Att')
 	-- Attack (1H main)
 	else
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
-		Total_att.main = BA_multi
+		Total_att.main = BA_multi + Food.apply('Attack', BA_multi, 'Att')
 	end
 	
 	-- Attack (1H sub)
@@ -581,21 +585,21 @@ function get_player_att(stat_table)
 		local base_attack = 8 + stat_table['sub'].value + math.floor( (stat_table['STR'] + Buffs_inform['STR']) / 2) + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
-		Total_att.sub = BA_multi
+		Total_att.sub = BA_multi + Food.apply('Attack', BA_multi)
 	end
 	-- Ranged Attack
 	if player.equipment.range.id ~= 0 and player.equipment.range.category == 'Weapon' and player.equipment.range['damage'] then
 		local base_attack = 8 + stat_table['range'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack'] + Buffs_inform['Ranged Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Ranged Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
-		Total_att.range = BA_multi
+		Total_att.range = BA_multi + Food.apply('Ranged Attack', BA_multi, 'RAtt')
 	end
 	
 	if player.equipment.range.id == 0 and player.equipment.ammo.id ~= 0 and player.equipment.ammo.category == 'Weapon' and player.equipment.ammo['damage'] then
 		local base_attack = 8 + stat_table['ammo'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack'] + Buffs_inform['Ranged Attack']
 		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Ranged Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
-		Total_att.ammo = BA_multi
+		Total_att.ammo = BA_multi + Food.apply('Ranged Attack', BA_multi, 'RAtt')
 	end
 	
 	return Total_att
@@ -670,6 +674,7 @@ function get_player_evasion(stat_table)
 	
 	--notice(stat_table['AGI'] .. ' | ' .. stat_table['Evasion skill'] .. ' | ' .. eva_from_skill(stat_table['Evasion skill'] ) .. ' | ' .. get_player_eva_from_job().. ' | ' .. stat_table['Evasion'])
 	local evasion = math.floor( (stat_table['AGI'] + Buffs_inform['AGI'])/2 ) + ( eva_from_skill(stat_table['Evasion skill'] ) ) + ( get_player_eva_from_job() + stat_table['Evasion']) + Buffs_inform['Evasion']
+	evasion = evasion + Food.apply('Evasion', evasion, 'Eva')
 	return evasion
 end
 

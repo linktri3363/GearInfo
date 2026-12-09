@@ -48,7 +48,8 @@ Acc      1320 / 1290
 | **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage. MDT includes Shell (it counts toward the same cap as gear), with a **+ Shell** line under it so you can still read your gear's share |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. See [Accuracy, Attack, Evasion and Defense](#accuracy-attack-evasion-and-defense) |
 | **SIRD** | Spell Interruption Rate Down from gear (rank augments included) and merits, with **+ Gear** / **+ Merits** under it when you have the merit. Green at 102% or more, where physical hits can no longer interrupt you |
-| **STP** | Total Store TP, with the parts under it: gear (and `//gi stp`), job traits (SAM, BLU spells), SAM merits, job point gifts, buffs |
+| **STP** | Total Store TP, with the parts under it: gear (and `//gi stp`), job traits (SAM, BLU spells), SAM merits, job point gifts, buffs, food |
+| **Food** | The food you ate and what it adds right now (Acc, Att, RAcc, RAtt, Eva, MAcc, MAB). Shows **unknown** if you ate before GearInfo loaded: set it with `//gi food <name>` |
 | **MAcc / MAB** | Your total Magic Accuracy and Magic Atk. Bonus in the gear you have on, with the bonuses that make them up indented below (+ Gear, + Weapon, + Buffs, + Job, + JP, + Manual; zero lines are hidden). MAcc uses the skill of your last spell on this job, or your highest magic skill until you cast |
 | **Last Cast** | Magic accuracy of the last spell you cast, measured in the gear it was actually cast in (see below) |
 
@@ -61,7 +62,7 @@ Acc      1320 / 1290
 | `//gi font <name>` | Font (default `Arial`) |
 | `//gi size <n>` | Font size (default `10`) |
 | `//gi width <n>` | Haste bar width (default `260`) |
-| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `sird`, `magic`, `cast`, `detail` (Last Cast breakdown), or `all` |
+| `//gi show <part>` | Toggles a part: `logo` (header), `haste`, `tp`, `stp`, `dw`, `ma`, `dt`, `acc`, `att`, `eva`, `def`, `sird`, `food`, `magic`, `cast`, `detail` (Last Cast breakdown), or `all` |
 | `//gi hide` | Hides everything |
 
 DW and MA rows only appear when you're dual wielding or using hand-to-hand.
@@ -193,6 +194,12 @@ Windower reports your merit levels from the merit data the server sends at login
 
 `//gi merits` lists the levels GearInfo reads for your current job.
 
+### Food
+
+GearInfo sees which food you ate: when you finish using an item and the Food status appears within a few seconds, that item was your food. It's saved with the status's end time, so reloading GearInfo keeps it; if you ate before GearInfo was loaded, the Food row says **unknown** and `//gi food <name>` sets it (part of the name is enough).
+
+Effects are read from the food's own description, leaving out pet effects and conditional text. Flat bonuses ("Magic Accuracy+10") are added as they are. Percentage bonuses ("Accuracy+15% (Max. 72)") are worked out last, from your total without food, and stop at the cap; for Magic Accuracy, only the Magic Accuracy stat and the main-hand weapon's Magic Accuracy skill count toward the percentage, not magic skill. Food STR, DEX, AGI and the like are already in the stats the server sends, and main-hand Attack and Defense come from the server, so those aren't added again.
+
 ### How gear is read
 
 GearInfo reads each piece's stats from its description and augments, and only counts the part that always applies. Text after a condition is left out: set bonuses (`Set:`), pets (`Pet:`, `Avatar:`, `Wyvern:`, `Automaton:`, `Luopan:`), `Latent effect:`, `Enchantment:`, `Aftermath:`, area and event conditions (`Campaign:`, `Besieged:`, `Reives:`, `Domain Invasion:`, `In Dynamis:` ...), time, day and weather (`Nighttime:`, `On Firesdays:`, `Sunny weather:` ...), `Vs. <monster>:` and ability or status conditions. `Additional effect:` and a few others only cover their own line. Colons inside quoted names ("Tachi: Kaiten") aren't conditions.
@@ -248,6 +255,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF, STR / DEX / VIT / AGI and Spell Interruption Rate Down GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
 | `//gi jp` | Lists the saved job point category ranks |
 | `//gi merits` | Lists the merits GearInfo counts for your current job |
+| `//gi food` · `//gi food <name>` · `//gi food clear` | Lists your food's effects, sets it (if you ate before GearInfo loaded), or clears it |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
 | `//gi help` | Lists commands in game |

@@ -31,6 +31,7 @@ function check_buffs()
 	
 	-- where you stand relative to your target, for positional bonuses
 	local pos, pos_mob = Abilities.position()
+	Food.update(_ExtraData.player.buff_details)
 	Abilities.positional = {}
 
 	for index, buff in pairs(_ExtraData.player.buff_details) do
