@@ -72,6 +72,8 @@ GearInfo works these out from your gear, attributes, skill, traits and buffs, th
 - **Attributes, main-hand Attack and Defense** come from the stats update the server sends whenever they change (gear swaps, buffs, zoning). Nothing to do.
 - **Accuracy, off-hand Attack and Evasion** aren't in that update. Run **`/checkparam <me>`** once on each job/subjob combination; GearInfo reads the result, saves the difference from its own numbers, and applies it from then on. Run it again after anything that changes them outside gear (merits, Master Levels, job points).
 
+**Rank-augmented gear** (Odyssey armor and weapons, Nyame on all four paths, and some Limbus and Unity pieces) only tells Windower its rank and path, not the stats that rank gives. GearInfo looks those up in `res/Rank_Augments.lua` and adds them to the piece. That covers all Odyssey gear (from the datamine at [Chiaia/Odyssey-Augments](https://github.com/Chiaia/Odyssey-Augments)), plus Alabaster Earring, Murky Ring and Loricate Torque +1. `//gi gear` shows each ranked piece with its rank and whether its stats are counted. A ranked piece with no table yet is still missing those stats, and a `/checkparam` correction covers the gap until it's added; `tools/make_rank_augments.py` rebuilds the table.
+
 **Job traits** (Accuracy, Attack, Evasion, Defense and Magic Atk. Bonus) cover every job, main and support, from `res/Job_Traits.lua`, generated from LandSandBoat's trait data. Support jobs get each tier at their own level, so Master Levels that raise your support job past 49 unlock higher tiers. The same trait from your main job, support job and BLU spells doesn't stack; the highest counts, then job point gifts add on top.
 
 Between updates, gear swaps move each number by the gear's difference. `//gi checkparam` shows the saved corrections; `//gi checkparam clear` removes them for the current job. GearInfo never sends `/checkparam` itself.
@@ -174,7 +176,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi checkparam [clear]` | Shows (or clears) the Acc / Eva corrections saved from /checkparam for the current job |
 | `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
 | `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts |
-| `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF and STR / DEX / VIT / AGI GearInfo reads from each equipped piece |
+| `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF and STR / DEX / VIT / AGI GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi reload` | Reloads the addon, keeping buffs and party |

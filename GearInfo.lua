@@ -18,6 +18,7 @@ Set_bonus_by_item_id = require('res/Set_bonus_by_item_id')
 Blu_spells = require('res/Blue_Mage_Spells')
 Gifts = require('res/Gifts')
 Job_Traits = require('res/Job_Traits')
+Rank_Augments = require('res/Rank_Augments')
 Cor_Rolls = require('res/Cor_Rolls')
 Bard_Songs = require('res/Bard_Songs')
 Geo_Spells = require('res/Geo_Spells')
@@ -100,6 +101,12 @@ function options_load()
 	if windower.ffxi.get_player() then
 	
 		settings = config.load('data\\'..windower.ffxi.get_player().name..'_settings.xml',defaults)
+		-- /checkparam corrections saved before rank augments were counted
+		-- would now count those stats twice, so drop them once.
+		if (tonumber(settings.rank_augments) or 0) < 1 then
+			settings.checkparam = {}
+			settings.rank_augments = 1
+		end
 		settings:save('all')
 		Display:init(settings)
 		player = windower.ffxi.get_player()
@@ -764,7 +771,8 @@ function list_gear_stats()
 			local ext = equipped_extdata(slot)
 			local rank = ''
 			if ext and ext.rank then
-				rank = ('  (Rank %d%s)'):format(ext.rank, ext.path and (', path ' .. ext.path) or '')
+				local known = item.rank_applied and 'stats included' or 'no table yet, stats not counted'
+				rank = ('  (Rank %d%s: %s)'):format(ext.rank, ext.path and (', path ' .. ext.path) or '', known)
 			end
 			windower.add_to_chat(207, ('GearInfo gear: %s  %s  [%s]%s'):format(slot, item.en, table.concat(parts, ', '), rank))
 			if Magic and Magic.debug and ext then
@@ -775,6 +783,31 @@ function list_gear_stats()
 	local tot = {}
 	for _, k in ipairs(keys) do tot[#tot + 1] = k .. ' ' .. (t[k] or 0) end
 	windower.add_to_chat(207, 'GearInfo gear total (items only, no set bonuses): ' .. table.concat(tot, '  '))
+end
+
+-- Stats a rank-augmented item gets from its rank (res/Rank_Augments.lua),
+-- or nil when GearInfo has no table for the item.
+function rank_stats(item_id, ext)
+	if type(ext) ~= 'table' or not ext.rank or ext.rank < 1 then return nil end
+	local r = res.items[item_id]
+	if not r then return nil end
+	local t = Rank_Augments[(r.enl or r.en or ''):lower()] or Rank_Augments[(r.en or ''):lower()]
+	if not t then return nil end
+	local path = t[ext.path or 'A'] or t.A
+	return path and path[ext.rank]
+end
+
+-- A copy of the matched gear entry with its rank stats added on top.
+function with_rank_stats(match, item, ext)
+	if not match then return nil end
+	local stats = rank_stats(item.id, ext)
+	if not stats then return match end
+	local copy = deep_copy(match)
+	for k, v in pairs(stats) do
+		copy[k] = (tonumber(copy[k]) or 0) + v
+	end
+	copy.rank_applied = ext.rank
+	return copy
 end
 
 function deep_copy(t)
@@ -855,7 +888,7 @@ function check_equipped()
 			if match == nil then
 				match = parse_new_single_item(v)
 			end
-			sloted_items[k] = match or blank_item()
+			sloted_items[k] = with_rank_stats(match, v, item_has_augment) or blank_item()
 		else
 			sloted_items[k] = blank_item()
 		end
