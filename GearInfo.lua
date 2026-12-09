@@ -406,6 +406,20 @@ windower.register_event('addon command', function(command, ...)
 			settings:save('all')
 		elseif command:lower() == 'move' then
 			set_moving(not moving)
+		elseif (command:lower() == 'reset' and args[1] and args[1]:lower() == 'pos') or (command:lower() == 'pos' and args[1] and args[1]:lower() == 'reset') then
+			settings.display.pos.x, settings.display.pos.y = defaults.display.pos.x, defaults.display.pos.y
+			drag = nil
+			settings:save('all')
+			Display:init(settings)
+			if moving then Display:demo() end
+			log(('Display moved back to %d, %d.'):format(settings.display.pos.x, settings.display.pos.y))
+		elseif command:lower() == 'pos' and tonumber(args[1]) and tonumber(args[2]) then
+			settings.display.pos.x, settings.display.pos.y = tonumber(args[1]), tonumber(args[2])
+			drag = nil
+			Display:init(settings)
+			settings:save('all')
+			if moving then Display:demo() end
+			log(('Display moved to %d, %d.'):format(settings.display.pos.x, settings.display.pos.y))
 		elseif command:lower() == 'font' and args[1] then
 			settings.style.font = table.concat(args, ' ')
 			settings:save('all')
@@ -568,6 +582,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'          delete \'name\'' .. chat_white .. '  --  Delete a GEO from the list.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi dnc\'' .. chat_white .. '  --  Toggle if your party is getting Haste Samba from a main DNC or not.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi move\'' .. chat_white .. '  --  Toggle move mode: drag the display, then //gi move again to save.')
+			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi reset pos\' / \'pos x y\'' .. chat_white .. '  --  Put the display back at its default spot, or at x, y.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi font <name>\' / \'size #\' / \'width #\'' .. chat_white .. '  --  Font, font size, haste bar width.')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi hide\'' .. chat_white .. '  --  Hide all display (not a toggle).')
 			windower.add_to_chat(6, chat_l_blue..	'\'\/\/gi show\'' .. chat_white .. '  --  add subcommand.')

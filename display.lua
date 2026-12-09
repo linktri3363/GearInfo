@@ -96,6 +96,7 @@ end
 function Display:init(settings)
     self:destroy()
     self.settings = settings
+    self:clamp()
     local st = settings.style
     self.style  = st
     self.bar_w  = st.bar_width
@@ -431,9 +432,20 @@ function Display:hit(x, y)
     return false
 end
 
+-- Keep the display's corner on screen (at least 40 px of it visible).
+function Display:clamp()
+    local pos = self.settings.display.pos
+    local ok, ws = pcall(windower.get_windower_settings)
+    local w = ok and ws and (ws.ui_x_res or ws.x_res) or 1920
+    local h = ok and ws and (ws.ui_y_res or ws.y_res) or 1080
+    pos.x = math.max(0, math.min(tonumber(pos.x) or 300, w - 40))
+    pos.y = math.max(0, math.min(tonumber(pos.y) or 300, h - 40))
+end
+
 function Display:move(dx, dy)
     local pos = self.settings.display.pos
     pos.x, pos.y = pos.x + dx, pos.y + dy
+    self:clamp()
     self:demo()
 end
 
