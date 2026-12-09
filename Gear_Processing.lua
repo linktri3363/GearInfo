@@ -207,7 +207,7 @@ function desypher_description(discription_string, item_t)
 								"Katana skill", "Great katana skill", "Club skill",  "Staff skill", "Archery skill", "Marksmanship skill" , "Throwing skill","Guarding skill","Evasion skill","Shield skill","Parrying skill",
 								"Divine Magic skill","Healing Magic skill","Enhancing Magic skill","Enfeebling Magic skill","Elemental Magic skill","Dark Magic skill","Summoning Magic skill","Ninjutsu skill","Singing skill",
 								"Stringed Instrument skill","Wind Instrument skill","Blue Magic skill","Geomancy skill","Handbell skill",
-								"Phalanx",'All magic skills','All skills','Combat skills','Magic skills',
+								"Phalanx",'Spell interruption rate down','All magic skills','All skills','Combat skills','Magic skills',
 								}
 	
 	local temp_table = T{}
@@ -242,7 +242,10 @@ function desypher_description(discription_string, item_t)
 		pattern = "("..v.."):?%s?([+-]?%d+)"
 		for key , val in discription_string:gmatch(pattern) do
 			
-			if temp_key[key] then
+			if key == 'Spell interruption rate down' then
+				-- written both as "down 10%" and "down -10%"
+				temp_table[key] = math.abs(tonumber(val))
+			elseif temp_key[key] then
 				temp_table[temp_key[key]] = tonumber(val)
 			else
 				temp_table[key] = tonumber(val)	

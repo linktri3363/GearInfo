@@ -99,9 +99,10 @@ def limbus(first, second, third):
 EXTRA = {
     'Alabaster Earring': limbus(None, ATTRS, ['Store TP']),
     'Murky Ring': limbus(None, ['Evasion', 'Magic Evasion'], ['Critical hit rate']),
-    # Unity +1: DEF +3 per rank (DEF+45 at rank 15). Its spell interruption
-    # bonus isn't something GearInfo shows, so it's left out.
-    'Loricate Torque +1': {'A': {r: {'DEF': 3 * r} for r in range(1, 16)}},
+    # Unity +1: DEF +3 per rank (DEF+45 at rank 15); Spell interruption rate
+    # down from rank 6, +1% every two ranks (1% at 6-7 ... 5% at 14-15).
+    'Loricate Torque +1': {'A': {r: {'DEF': 3 * r, 'Spell interruption rate down': max(0, (r - 4) // 2)}
+                                 for r in range(1, 16)}},
 }
 
 

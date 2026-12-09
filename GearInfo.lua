@@ -754,7 +754,7 @@ end
 -- Per-piece accuracy, attack, evasion and defense, to find misread gear
 function list_gear_stats()
 	local order = {'main','sub','range','ammo','head','neck','left_ear','right_ear','body','hands','left_ring','right_ring','back','waist','legs','feet'}
-	local keys = {'Accuracy','Attack','Evasion','DEF','STR','DEX','VIT','AGI'}
+	local keys = {'Accuracy','Attack','Evasion','DEF','STR','DEX','VIT','AGI','Spell interruption rate down'}
 	local equip = check_equipped()
 	local t = {}
 	for _, slot in ipairs(order) do
@@ -764,7 +764,7 @@ function list_gear_stats()
 			for _, k in ipairs(keys) do
 				local v = tonumber(item[k])
 				if v and v ~= 0 then
-					parts[#parts + 1] = k .. ' ' .. v
+					parts[#parts + 1] = (k == 'Spell interruption rate down' and 'SIRD' or k) .. ' ' .. v
 					t[k] = (t[k] or 0) + v
 				end
 			end
@@ -781,7 +781,7 @@ function list_gear_stats()
 		end
 	end
 	local tot = {}
-	for _, k in ipairs(keys) do tot[#tot + 1] = k .. ' ' .. (t[k] or 0) end
+	for _, k in ipairs(keys) do tot[#tot + 1] = (k == 'Spell interruption rate down' and 'SIRD' or k) .. ' ' .. (t[k] or 0) .. (k == 'Spell interruption rate down' and '%' or '') end
 	windower.add_to_chat(207, 'GearInfo gear total (items only, no set bonuses): ' .. table.concat(tot, '  '))
 end
 

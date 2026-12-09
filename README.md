@@ -176,7 +176,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi checkparam [clear]` | Shows (or clears) the Acc / Eva corrections saved from /checkparam for the current job |
 | `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
 | `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts |
-| `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF and STR / DEX / VIT / AGI GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
+| `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF, STR / DEX / VIT / AGI and Spell Interruption Rate Down GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
 | `//gi jp` | Lists the saved Magic Accuracy / MAB job point category ranks |
 | `//gi debug magic` | Toggles magic debug output (skill updates, job point packets, cast breakdowns) |
 | `//gi reload` | Reloads the addon, keeping buffs and party |
