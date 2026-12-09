@@ -138,6 +138,7 @@ Magic.SHORT = SHORT
 -- "Enfb.mag.", "Elem. magic", "String instrument") to a skill key.
 local function skill_key(text)
     local t = text:lower()
+    if t:match('^%s*magic%s*$') then return 'all' end   -- augment "Magic skill +N"
     if t:find('weapon') or t:find('accuracy') or t:find('evasion') or t:find('parry')
         or t:find('guard') or t:find('shield') then return nil end
     if t:find('elem') then return 'elemental_magic' end
@@ -158,13 +159,10 @@ local function skill_key(text)
 end
 
 -- Drop pet / avatar / set / latent text so only the wearer's own stats remain.
+-- The always-on part of a description (Gear_Processing's always_on_text:
+-- drops text after "Set:", "Pet:", "Latent effect:", "Nighttime:" and the like).
 local function own_text(desc)
-    desc = (desc or ''):gsub('\n', ' ')
-    for _, cut in ipairs({'Pet:', 'Avatar:', 'Wyvern:', 'Automaton:', 'Luopan:', 'Set:', 'Latent effect:', 'Unity Ranking:'}) do
-        local i = desc:find(cut, 1, true)
-        if i then desc = desc:sub(1, i - 1) end
-    end
-    return desc
+    return always_on_text(desc or '')
 end
 
 -- Add the magic skill and "Magic Accuracy skill" found in one piece of text.
@@ -201,6 +199,11 @@ function Magic.gear_skills(equip)
         if type(item) == 'table' and item.id and item.id ~= 0 then
             local s = {}
             scan(item_description(item.id), s)
+            if slot == 'right_ear' then
+                -- JSE earrings: "Right ear: Blue magic skill +10" and the like
+                local bonus = slot_bonus_text(item_description(item.id), 'Right ear')
+                if bonus ~= '' then scan(bonus, s) end
+            end
             if type(item.augments) == 'table' then
                 for _, aug in pairs(item.augments) do
                     if type(aug) == 'string' then scan(aug, s) end

@@ -828,6 +828,16 @@ function rank_stats(item_id, ext)
 	return path and path[ext.rank]
 end
 
+-- Right-ear bonuses (JSE earrings) only count in the right ear.
+function with_slot_bonus(match, slot)
+	if not match or slot ~= 'right_ear' or type(match.right_ear_bonus) ~= 'table' then return match end
+	local copy = deep_copy(match)
+	for k, v in pairs(match.right_ear_bonus) do
+		if type(v) == 'number' then copy[k] = (tonumber(copy[k]) or 0) + v end
+	end
+	return copy
+end
+
 -- A copy of the matched gear entry with its rank stats added on top.
 function with_rank_stats(match, item, ext)
 	if not match then return nil end
@@ -919,7 +929,7 @@ function check_equipped()
 			if match == nil then
 				match = parse_new_single_item(v)
 			end
-			sloted_items[k] = with_rank_stats(match, v, item_has_augment) or blank_item()
+			sloted_items[k] = with_slot_bonus(with_rank_stats(match, v, item_has_augment), k) or blank_item()
 		else
 			sloted_items[k] = blank_item()
 		end
@@ -1116,7 +1126,7 @@ end)
 loop_count = 0
 frame_count = 0
 -- Bump when desypher_description changes so saved gear is re-parsed.
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 pending_reparse = false
 PLAYER_KEEP = {'equipment', 'stats', 'position', 'stats_added', 'stats_other',
 	'server_attack', 'server_defense', 'attack_offset', 'defense_offset'}

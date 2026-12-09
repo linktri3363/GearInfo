@@ -8,14 +8,19 @@ function find_all_values(item)
 	
 	if item.flags:contains('Equippable') then
 	
+		-- parse with the line breaks kept: they mark where conditional text ends
+		local raw_description = 'none'
 		if res.item_descriptions[item.id] then
-			item.discription = string.gsub(res.item_descriptions:with('id', item.id ).en, '\n', ' ') 
+			raw_description = res.item_descriptions:with('id', item.id ).en
+			item.discription = string.gsub(raw_description, '\n', ' ') 
 		else
 			item.discription = 'none'
 		end
 		
 		descript_table = T{}
-		descript_table = desypher_description(item.discription, item)
+		descript_table = desypher_description(raw_description, item)
+		-- JSE earrings: bonus only when worn in the right ear
+		local right_ear = slot_bonus_text(raw_description, 'Right ear')
 		
 		item.defined_job = T{}
 		
@@ -40,6 +45,7 @@ function find_all_values(item)
 		for k, v in pairs(descript_table) do
 			edited_item[k] = v
 		end
+		if right_ear ~= '' then edited_item.right_ear_bonus = desypher_description(right_ear, item) end
 		
 		-- Check "Enhances \"Dual Wield\" effect" Gear for value
 		for k, v in pairs(DW_Gear) do
@@ -133,23 +139,119 @@ function check_for_augments(item)
 	
 end
 
+-- Text after a condition label ("Set:", "Pet:", "Latent effect:", "Nighttime:",
+-- "Campaign:", "Automaton:" ...) only applies some of the time, so it's left out.
+-- Most labels cover everything after them; these cover only their own line.
+local LINE_ONLY_LABELS = {'Additional effect', 'Dispense', 'Experience point bonus', 'Capacity point bonus',
+	'Maximum duration', 'Maximum bonus', 'Trust'}
+
+-- Where the first condition label on a line starts, and whether it only
+-- covers that line. Colons inside quoted names ("Tachi: Kaiten") don't count.
+local function condition_label(line)
+	local pos = 1
+	while true do
+		local c = line:find(':', pos, true)
+		if not c then return nil end
+		local s = c - 1
+		while s >= 1 and line:sub(s, s):match('[%a \'%.%(%)/%-"&]') do s = s - 1 end
+		local raw = line:sub(s + 1, c - 1)
+		local lead = raw:match('^%s*')
+		local label = raw:match('^%s*(.-)%s*$')
+		local _, quotes = label:gsub('"', '')
+		if label ~= '' and quotes % 2 == 0 then
+			for _, name in ipairs(LINE_ONLY_LABELS) do
+				if label:sub(-#name) == name then return c - #name, true end
+			end
+			return s + 1 + #lead, false
+		end
+		pos = c + 1
+	end
+end
+
+-- The part of a description (or augment) that always applies, on one line.
+function always_on_text(text)
+	text = text:gsub('DEF:%s*', 'DEF '):gsub('DMG:%s*', 'DMG '):gsub('Delay:%s*', 'Delay ')
+	local out = {}
+	for line in (text .. '\n'):gmatch('(.-)\r?\n') do
+		local p, line_only = condition_label(line)
+		if p then
+			out[#out + 1] = line:sub(1, p - 1)
+			if not line_only then break end
+		else
+			out[#out + 1] = line
+		end
+	end
+	return table.concat(out, ' ')
+end
+
+-- Text of a bonus that only applies in one slot ("Right ear: ..." on the JSE
+-- earrings), up to the next condition label. '' when there's none.
+function slot_bonus_text(text, label)
+	local i = text:find(label .. ':', 1, true)
+	if not i then return '' end
+	return always_on_text(text:sub(i + #label + 1))
+end
+
 function desypher_description(discription_string, item_t)
 	
+	discription_string = always_on_text(discription_string)
+
+	-- Wordings for other stats that end in a word GearInfo looks for: turn
+	-- them into tokens nothing matches, before the general replacements.
+	discription_string = string.gsub(discription_string, '%a+ [Ee]lemental [Mm]agic [Aa]ccuracy', 'ELEM_MACC_')
+	discription_string = string.gsub(discription_string, '%a+ [Ee]lemental "?Magic Atk%. Bonus"?', 'ELEM_MAB_')
+	discription_string = string.gsub(discription_string, '[Ee]lemental [Mm]agic [Aa]ttack', 'ELEM_MATK_')
+	discription_string = string.gsub(discription_string, '[Ww]eapon [Ss]kill [Aa]ccuracy', 'WS_ACC_')
+	discription_string = string.gsub(discription_string, '[Ww]eapon [Ss]kill [Aa]cc%.', 'WS_ACC_')
+	discription_string = string.gsub(discription_string, '[Mm]agic [Cc]ritical [Hh]it [Rr]ate', 'MAGIC_CRIT_')
+	discription_string = string.gsub(discription_string, '[Mm]agic [Cc]rit%.%s?[Hh]it [Rr]ate', 'MAGIC_CRIT_')
+	discription_string = string.gsub(discription_string, '[Ee]nemy [Cc]rit', 'ENEMY_CRIT_')
+	discription_string = string.gsub(discription_string, '[Oo]cc%. maximizes [Mm]agic [Aa]ccuracy', 'OCC_MAX_MACC_')
+	discription_string = string.gsub(discription_string, 'Double Attack', 'DOUBLE_ATTACK_')
+	discription_string = string.gsub(discription_string, 'Triple Attack', 'TRIPLE_ATTACK_')
+	discription_string = string.gsub(discription_string, 'Quadruple Attack', 'QUADRUPLE_ATTACK_')
+	discription_string = string.gsub(discription_string, '[Ss]ynergy [Dd]amage [Tt]aken', 'SYNERGY_DT_')
+	discription_string = string.gsub(discription_string, '[Aa]nnuls [Mm]agic [Dd]amage [Tt]aken', 'ANNUL_MDT_')
+	discription_string = string.gsub(discription_string, '[Aa]nnuls [Dd]amage [Tt]aken', 'ANNUL_DT_')
+	discription_string = string.gsub(discription_string, '[Aa]bsorbs [Mm]agic [Dd]amage [Tt]aken', 'ABSORB_MDT_')
+	discription_string = string.gsub(discription_string, '[Cc]onverts [Dd]amage [Tt]aken', 'CONVERT_DT_')
+	-- '"Spirit Jump" Attack+20', '"Barrage" Accuracy+10', '"Counter" Critical hit rate+5%'
+	discription_string = string.gsub(discription_string, '(%b"") [Aa]ttack', '%1 ABILITY_ATK_')
+	discription_string = string.gsub(discription_string, '(%b"") [Aa]ccuracy', '%1 ABILITY_ACC_')
+	discription_string = string.gsub(discription_string, '(%b"") [Cc]ritical', '%1 ABILITY_CRIT_')
+
 	-- string that need modifying to stop clashing
 	discription_string = string.gsub(discription_string, 'Ranged Accuracy%s?', 'Ranged_accuracy') 
 	discription_string = string.gsub(discription_string, 'Rng.%s?Acc.%s?', 'Ranged_accuracy')  
+	discription_string = string.gsub(discription_string, 'R%. Accuracy%s?', 'Ranged_accuracy')
+	discription_string = string.gsub(discription_string, 'Ranged Acc%.%s?', 'Ranged_accuracy')
+	discription_string = string.gsub(discription_string, 'Ranged Atk%.%s?', 'Ranged_attack')
 	discription_string = string.gsub(discription_string, 'Ranged Attack%s?', 'Ranged_attack') 
 	discription_string = string.gsub(discription_string, 'Rng.%s?Atk.%s?', 'Ranged_attack') 
 	
-	discription_string = string.gsub(discription_string, 'Magic Accuracy%s?', 'Magic_accuracy')
+	discription_string = string.gsub(discription_string, 'Magic Attack Bonus', 'Magic Atk. Bonus')
+	discription_string = string.gsub(discription_string, '[Mm]agic [Aa]ccuracy%s?', 'Magic_accuracy')
 	discription_string = string.gsub(discription_string, 'Mag.%s?Acc.%s?', 'Magic_accuracy') 	
 	discription_string = string.gsub(discription_string, 'Magic Acc.%s?', 'Magic_accuracy') 
+	discription_string = string.gsub(discription_string, 'M%. Accuracy%s?', 'Magic_accuracy')
+	discription_string = string.gsub(discription_string, 'M%. Acc%.%s?', 'Magic_accuracy')
 	
 	discription_string = string.gsub(discription_string, '\"Magic Atk. Bonus\"', 'Magic Atk. Bonus' )
+	discription_string = string.gsub(discription_string, 'Magic Atk%. Bonus"', 'Magic Atk. Bonus' )
 	discription_string = string.gsub(discription_string, '\"Mag.%s?Atk.%s?Bns.\"', 'Magic Atk. Bonus' ) 
+	discription_string = string.gsub(discription_string, '\"Mag%.%s?Atk%.%s?Bonus\"', 'Magic Atk. Bonus' )
+	discription_string = string.gsub(discription_string, '\"M%.%s?Atk%.%s?B%.\"', 'Magic Atk. Bonus' )
+	discription_string = string.gsub(discription_string, 'Magic Attack', 'MAGIC_ATTACK_')
 	
 	discription_string = string.gsub(discription_string, 'Magic Evasion', 'Magic_evasion' )
+	discription_string = string.gsub(discription_string, 'Magic Evastion', 'Magic_evasion' )
+	discription_string = string.gsub(discription_string, 'Mag%.%s?Evasion', 'Magic_evasion' )
+	discription_string = string.gsub(discription_string, 'Mag%.%s?Eva%.', 'Magic_evasion' )
+	discription_string = string.gsub(discription_string, 'Magic Eva%.', 'Magic_evasion' )
+	discription_string = string.gsub(discription_string, 'Eva%.', 'Evasion' )  -- augments: "Eva.+15"
 	discription_string = string.gsub(discription_string, '\"Magic Def. Bonus\"', 'Magic Def. Bonus' )
+
+	discription_string = string.gsub(discription_string, '"?Store TP"?', 'Store_TP')
 	
 	-- Spell interruption rate: worded "Spell interruption rate -11%",
 	-- "Spell interruption rate down 10%" or "down -10%", sometimes in quotes.
@@ -157,8 +259,10 @@ function desypher_description(discription_string, item_t)
 	discription_string = string.gsub(discription_string, '"?[Ss]pell [Ii]nterruption [Rr]ate"?', 'SIRD_')
 	discription_string = string.gsub(discription_string, 'SIRD_', 'Spell interruption rate down')
 
-	discription_string = string.gsub(discription_string, 'Crit. hit damage', 'Critical hit damage' )
-	discription_string = string.gsub(discription_string, 'Crit. hit rate', 'Critical hit rate' )
+	discription_string = string.gsub(discription_string, '[Cc]rit%.%s?[Hh]it [Dd]amage', 'Critical hit damage' )
+	discription_string = string.gsub(discription_string, '[Cc]rit%.%s?[Hh]it [Rr]ate', 'Critical hit rate' )
+	discription_string = string.gsub(discription_string, '[Cc]ritical [Hh]it [Dd]amage', 'Critical hit damage' )
+	discription_string = string.gsub(discription_string, '[Cc]ritical [Hh]it [Rr]ate', 'Critical hit rate' )
 
 	-- Damage taken. Descriptions and augments aren't consistent about capitals
 	-- ("Magic Damage taken-2%"), so match either case; the specific kinds must
@@ -171,41 +275,21 @@ function desypher_description(discription_string, item_t)
 	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]amage [Tt]aken II', 'MDT_2' )
 	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]amage [Tt]aken', 'MDT' )
 	discription_string = string.gsub(discription_string, '[Mm]agic [Dd]mg%.%s?[Tt]aken', 'MDT' )
+	discription_string = string.gsub(discription_string, '[Dd]amage [Tt]aken II', 'DT_II_' )
 	discription_string = string.gsub(discription_string, '[Dd]amage [Tt]aken', 'D_T' )
 	
 	discription_string = string.gsub(discription_string, 'Weapon skill DEX', 'WS_dex' )
 	
+	discription_string = string.gsub(discription_string,  "Hand%-to%-hand skill",  "Hand-to-Hand skill")
 	discription_string = string.gsub(discription_string,  "Great Axe skill",  "Great axe skill")
 	discription_string = string.gsub(discription_string,  "Great Katana skill",  "Great katana skill")
 	discription_string = string.gsub(discription_string,  "Great Sword skill",  "Great sword skill")
-	
-	local str_table = ''
-	
-	if discription_string:contains('Pet:') then
-		str_table = discription_string:psplit("Pet:")
-		discription_string = str_table[1]
-	elseif discription_string:contains('Wyvern:') then
-		str_table = discription_string:psplit("Wyvern:")
-		discription_string = str_table[1]
-	elseif discription_string:contains('Avatar:') then
-		str_table = discription_string:psplit("Avatar:")
-		discription_string = str_table[1]
-	elseif discription_string:contains('Luopan:') then
-		str_table = discription_string:psplit("Luopan:")
-		discription_string = str_table[1]
-	elseif discription_string:contains('Latent effect:') then
-		str_table = discription_string:psplit("Latent effect:")
-		discription_string = str_table[1]
-	elseif discription_string:contains('Unity Ranking:') then
-		str_table = discription_string:psplit("Unity Ranking:")
-		discription_string = str_table[1]
-	end
 
 	local valid_strings = L{'Delay','DEF','HP','MP','STR','DEX','VIT','AGI','INT','MND','CHR',
 								'Accuracy','Acc.','Attack','Atk.',
 								'Ranged_accuracy', 'Ranged_attack',
 								'Magic_accuracy', 'Magic Atk. Bonus',
-								'Haste','\"Slow\"','\"Store TP\"','\"Dual Wield\"','\"Fast Cast\"','\"Martial Arts\"',
+								'Haste','\"Slow\"','Store_TP','\"Dual Wield\"','\"Fast Cast\"','\"Martial Arts\"',
 								'DMG','PDT','MDT','BDT','D_T','MDT_2','PDT_2',
 								'Evasion',
 								'Critical hit damage' ,'Critical hit rate', 
@@ -222,7 +306,7 @@ function desypher_description(discription_string, item_t)
 		["Acc."] = "Accuracy",
 		["Atk."] = 'Attack',
 		['\"Slow\"'] = 'Slow',
-		['\"Store TP\"'] = 'Store TP', 
+		['Store_TP'] = 'Store TP', 
 		['\"Dual Wield\"'] = 'Dual Wield' ,
 		['\"Fast Cast\"'] = 'Fast Cast' ,
 		['Magic_accuracy'] = 'Magic Accuracy' , 
@@ -250,11 +334,12 @@ function desypher_description(discription_string, item_t)
 			
 			if key == 'Spell interruption rate down' then
 				-- written both as "down 10%" and "down -10%"
-				temp_table[key] = math.abs(tonumber(val))
+				temp_table[key] = (temp_table[key] or 0) + math.abs(tonumber(val))
 			elseif temp_key[key] then
-				temp_table[temp_key[key]] = tonumber(val)
+				-- add up: the same stat can appear twice ("Accuracy+10 ... Acc.+5")
+				temp_table[temp_key[key]] = (temp_table[temp_key[key]] or 0) + tonumber(val)
 			else
-				temp_table[key] = tonumber(val)	
+				temp_table[key] = (temp_table[key] or 0) + tonumber(val)
 			end
 			-- if item_t then
 				-- if item_t.id == 20540 then

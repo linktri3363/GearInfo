@@ -193,6 +193,14 @@ Windower reports your merit levels from the merit data the server sends at login
 
 `//gi merits` lists the levels GearInfo reads for your current job.
 
+### How gear is read
+
+GearInfo reads each piece's stats from its description and augments, and only counts the part that always applies. Text after a condition is left out: set bonuses (`Set:`), pets (`Pet:`, `Avatar:`, `Wyvern:`, `Automaton:`, `Luopan:`), `Latent effect:`, `Enchantment:`, `Aftermath:`, area and event conditions (`Campaign:`, `Besieged:`, `Reives:`, `Domain Invasion:`, `In Dynamis:` ...), time, day and weather (`Nighttime:`, `On Firesdays:`, `Sunny weather:` ...), `Vs. <monster>:` and ability or status conditions. `Additional effect:` and a few others only cover their own line. Colons inside quoted names ("Tachi: Kaiten") aren't conditions.
+
+Bonuses for one slot count only in that slot: the JSE earrings' **Right ear:** bonuses (Store TP, MAB, Attack, DEF, skills) count when the earring is in your right ear.
+
+The parser was checked against all 15,476 equipment descriptions in Windower's resources and every augment wording in Windower's extdata library. Abbreviations are understood ("Eva.", "M. Acc.", "R. Accuracy", "Crit.hit rate", "Magic Attack Bonus" ...), stats listed twice are added up, and wordings for other stats aren't mistaken for the ones GearInfo shows (Magic Critical hit rate, Weapon Skill Accuracy, element-only Magic Accuracy / MAB, "Quadruple Attack", "Annuls damage taken", "Enemy crit. hit rate" ...). When the parser changes, saved gear is re-parsed automatically.
+
 ### Troubleshooting
 
 `//gi debug magic` prints, in chat:
