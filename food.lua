@@ -138,7 +138,10 @@ function Food.update(buff_details)
         -- end time known (buffs read from Windower's list after a reload), a
         -- saved food that hasn't run out yet
         (ends > 0 and math.abs((tonumber(settings.food.ends) or 0) - ends) < 10)
-        or (ends == 0 and (tonumber(settings.food.ends) or 0) > os.time())) then
+        or (ends == 0 and (tonumber(settings.food.ends) or 0) > os.time())
+        -- set with //gi food without a known end time: trust it while the
+        -- Food status lasts (it's cleared when the status wears off)
+        or (tonumber(settings.food.ends) or 0) == 0) then
         Food.id, Food.unknown, Food.ends = tonumber(settings.food.id), false, ends > 0 and ends or tonumber(settings.food.ends)
     else
         Food.unknown = true
@@ -184,6 +187,11 @@ function Food.command(args)
     end
     if not best then say('no usable item matches "' .. q .. '".') return end
     Food.id, Food.unknown = best, false
+    -- remember the Food status's end time so a reload matches it again
+    Food.ends = 0
+    for _, b in pairs((_ExtraData and _ExtraData.player and _ExtraData.player.buff_details) or {}) do
+        if b.id == FOOD_BUFF then Food.ends = tonumber(b.time) or 0 break end
+    end
     recalibrate_pending = true
     save()
     say('set to ' .. Food.name() .. '.')
