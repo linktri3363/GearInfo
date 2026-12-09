@@ -108,6 +108,7 @@ defaults.player.cast_detail = false
 defaults.jp = {}
 defaults.checkparam = {}
 defaults.rank_augments = 0
+defaults.parser_version = 0
 defaults.player.show_STP = false
 defaults.player.show_DW_Stuff = false
 defaults.player.show_MA_Stuff = false

@@ -151,6 +151,12 @@ function desypher_description(discription_string, item_t)
 	discription_string = string.gsub(discription_string, 'Magic Evasion', 'Magic_evasion' )
 	discription_string = string.gsub(discription_string, '\"Magic Def. Bonus\"', 'Magic Def. Bonus' )
 	
+	-- Spell interruption rate: worded "Spell interruption rate -11%",
+	-- "Spell interruption rate down 10%" or "down -10%", sometimes in quotes.
+	discription_string = string.gsub(discription_string, '"?[Ss]pell [Ii]nterruption [Rr]ate [Dd]own"?', 'SIRD_')
+	discription_string = string.gsub(discription_string, '"?[Ss]pell [Ii]nterruption [Rr]ate"?', 'SIRD_')
+	discription_string = string.gsub(discription_string, 'SIRD_', 'Spell interruption rate down')
+
 	discription_string = string.gsub(discription_string, 'Crit. hit damage', 'Critical hit damage' )
 	discription_string = string.gsub(discription_string, 'Crit. hit rate', 'Critical hit rate' )
 

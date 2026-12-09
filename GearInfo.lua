@@ -111,6 +111,9 @@ function options_load()
 			settings.checkparam = {}
 			settings.rank_augments = 2
 		end
+		-- the description parser changed since the gear file was made: re-parse
+		-- once the inventory has loaded (see the prerender loop)
+		pending_reparse = (tonumber(settings.parser_version) or 0) < PARSER_VERSION
 		settings:save('all')
 		Display:init(settings)
 		player = windower.ffxi.get_player()
@@ -1112,6 +1115,9 @@ end)
 
 loop_count = 0
 frame_count = 0
+-- Bump when desypher_description changes so saved gear is re-parsed.
+PARSER_VERSION = 2
+pending_reparse = false
 PLAYER_KEEP = {'equipment', 'stats', 'position', 'stats_added', 'stats_other',
 	'server_attack', 'server_defense', 'attack_offset', 'defense_offset'}
 windower.register_event('prerender',function()
@@ -1122,6 +1128,16 @@ windower.register_event('prerender',function()
         for _, k in ipairs(PLAYER_KEEP) do keep[k] = player[k] end
         player = windower.ffxi.get_player()
         for _, k in ipairs(PLAYER_KEEP) do player[k] = keep[k] end
+        if pending_reparse then
+            local inv = windower.ffxi.get_items(0)
+            if inv and (tonumber(inv.max) or 0) > 0 then
+                pending_reparse = false
+                parse_inventory()
+                settings.parser_version = PARSER_VERSION
+                settings:save('all')
+                log('Gear re-parsed for this version of GearInfo.')
+            end
+        end
 		player.is_moving = check_player_movement(player)
 		check_buffs()
 		update_party()
