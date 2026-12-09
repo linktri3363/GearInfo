@@ -267,7 +267,7 @@ function get_equip_stats(equipment_table)
 									['Magic Accuracy'] = 0, ['Magic Atk. Bonus'] = 0,
 
 									['DT'] = 0, ['PDT'] = 0, ['PDT2'] = 0, ['MDT'] = 0, ['MDT2'] = 0, ['BDT'] = 0,
-									['DEF'] = 0,
+									['DEF'] = 0, ['Spell interruption rate down'] = 0,
 							 
 									["MND"]=0, ["AGI"]=0, ["DEX"]=0, ["VIT"]=0, ["STR"]=0, ["INT"]=0,  ["CHR"]=0, 
 							 

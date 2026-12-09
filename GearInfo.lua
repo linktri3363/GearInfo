@@ -211,6 +211,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_att_Stuff = false
 			settings.player.show_Evasion = false
 			settings.player.show_Defence = false
+			settings.player.show_SIRD = false
 			settings.player.show_magic = false
 			settings.player.show_cast = false
 			settings.player.show_STP = false
@@ -313,6 +314,9 @@ windower.register_event('addon command', function(command, ...)
 					settings.player.show_Defence = false
 				end
 				log('Show Defence calculations = '..tostring(settings.player.show_Defence))		
+			elseif sub == 'sird' then
+				settings.player.show_SIRD = not settings.player.show_SIRD
+				log('Show Spell Interruption Rate Down = '..tostring(settings.player.show_SIRD))
 			elseif sub == 'detail' then
 				settings.player.cast_detail = not settings.player.cast_detail
 				log('Show Last Cast breakdown = '..tostring(settings.player.cast_detail))
@@ -389,6 +393,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_att_Stuff = true
 				settings.player.show_Evasion = true
 				settings.player.show_Defence = true
+				settings.player.show_SIRD = true
 				settings.player.show_magic = true
 				settings.player.show_cast = true
 				settings.player.show_STP = true
@@ -566,6 +571,7 @@ windower.register_event('addon command', function(command, ...)
 			windower.add_to_chat(6, chat_l_blue..	'              \'acc\'' .. chat_white .. '  --  Toggle hide Accuracy Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'eva\'' .. chat_white .. '  --  Toggle hide Evasion Calculations.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'def\'' .. chat_white .. '  --  Toggle hide Defence Calculations.')
+			windower.add_to_chat(6, chat_l_blue..	'              \'sird\'' .. chat_white .. '  --  Toggle Spell Interruption Rate Down from gear.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'magic\'' .. chat_white .. '  --  Toggle Magic Accuracy and Magic Atk. Bonus.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'cast\'' .. chat_white .. '  --  Toggle the last-cast magic accuracy snapshot.')
 			windower.add_to_chat(6, chat_l_blue..	'              \'detail\'' .. chat_white .. '  --  Toggle the Last Cast breakdown (gear, weapon, job...).')
@@ -951,6 +957,7 @@ function update()
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
 				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic, cast = p.show_cast,
+				sird = p.show_SIRD,
 			},
 		}
 
@@ -1018,6 +1025,9 @@ function update()
 			end
 			if p.show_Evasion then view.eva = c.eva + (cal.eva or 0) end
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
+		end
+		if p.show_SIRD then
+			view.sird = Gear_info['Spell interruption rate down'] or 0
 		end
 		if p.show_magic then
 			view.magic = Magic.live(current_equip, Gear_info)

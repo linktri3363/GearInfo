@@ -43,6 +43,7 @@ local SEC = {
     Acc     = {255, 235, 150},
     Att     = {255, 235, 150},
     Defense = {255, 235, 150},
+    SIRD    = {190, 140, 255},
     Magic   = {150, 200, 255},
     MAcc    = {150, 200, 255},
     MAB     = {150, 200, 255},
@@ -340,6 +341,13 @@ function Display:render(view)
         row('Defense', table.concat(parts, SEP))
     end
 
+    -- Spell Interruption Rate Down from gear (merits aren't visible to
+    -- GearInfo). 102% or more means physical hits can't interrupt you.
+    if show.sird and view.sird then
+        local v = view.sird
+        row('SIRD', cs(v >= 102 and COL.good or (v < 0 and COL.bad or COL.text), v .. '%'))
+    end
+
     if #L > 0 then
         -- Value column sits past the longest label (labels that are headings
         -- with no value, like "Damage Taken", don't count).
@@ -377,13 +385,13 @@ function Display:demo()
         dw = {gear = 11, needed = 11, traits = 25}, ma = {value = 0, need = 0}, stp = 30,
         dt = {dt = -38, pdt = -50, pdt_cap = -50, mdt = -38, mdt_cap = -50, bdt = -38},
         acc = {main = 1320, sub = 1290, range = 0}, att = {main = 1450, sub = 1400, range = 0},
-        eva = 1100, def = 1350,
+        eva = 1100, def = 1350, sird = 15,
         magic = {macc = {total = 1180, skills = {{name = 'Enfeebling', total = 572}}, gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0},
                  mab = {total = 192, gear = 164, buffs = 0, job_bonus = 28}},
         cast = {spell = 'Frazzle III', skills = {{name = 'Enfeebling', base = 500, gear = 72, total = 572}},
                 gear_macc = 312, weapon = 228, buffs = 0, job_bonus = 70, manual = 0, total = 1182},
         show = {header = true, haste = true, tp = true, dw = true, stp = true, dt = true,
-                acc = true, att = true, eva = true, def = true, magic = true, cast = true},
+                acc = true, att = true, eva = true, def = true, sird = true, magic = true, cast = true},
     })
 end
 
