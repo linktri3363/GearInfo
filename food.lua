@@ -163,6 +163,7 @@ function Food.command(args)
     end
     if q == 'clear' or q == 'none' then
         Food.id, Food.unknown = nil, false
+        recalibrate_pending = true
         save()
         say('cleared.')
         return
@@ -177,6 +178,7 @@ function Food.command(args)
     end
     if not best then say('no usable item matches "' .. q .. '".') return end
     Food.id, Food.unknown = best, false
+    recalibrate_pending = true
     save()
     say('set to ' .. Food.name() .. '.')
 end

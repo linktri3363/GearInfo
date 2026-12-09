@@ -31,7 +31,20 @@ function check_buffs()
 	
 	-- where you stand relative to your target, for positional bonuses
 	local pos, pos_mob = Abilities.position()
+	local food_before = Food.id
 	Food.update(_ExtraData.player.buff_details)
+
+	-- When buffs or food change, the server's Attack/Defense (stats packet)
+	-- and GearInfo's own numbers change at slightly different moments; line
+	-- them up again once GearInfo has seen the change (see update()).
+	local ids = {}
+	for _, b in pairs(_ExtraData.player.buff_details) do ids[#ids + 1] = b.id end
+	table.sort(ids)
+	local sig = table.concat(ids, ',')
+	if sig ~= last_buff_signature or Food.id ~= food_before then
+		last_buff_signature = sig
+		recalibrate_pending = true
+	end
 	Abilities.positional = {}
 
 	for index, buff in pairs(_ExtraData.player.buff_details) do

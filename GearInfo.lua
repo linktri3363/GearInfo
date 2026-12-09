@@ -984,6 +984,10 @@ function update()
 	local current_equip = check_equipped()
 	Gear_info = get_equip_stats(current_equip)
 	Food.applied = {}
+	if recalibrate_pending and player.server_attack then
+		recalibrate_pending = false
+		calibrate_attack_defense(player.server_attack, player.server_defense)
+	end
 	Total_haste = get_total_haste()
 	DW_needed = dual_wield_needed()
 
