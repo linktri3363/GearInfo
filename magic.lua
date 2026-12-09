@@ -365,7 +365,8 @@ function Magic.snapshot(spell_id, unconfirmed)
     local snap = Magic.compute(spell_skills(spell, equip), equip, stats, spell)
     -- MAB for spells that deal magic damage: the general total plus merits
     -- for this spell's element or type.
-    if spell.skill == 36 or spell.skill == 39 or (spell.skill == 43 and spell.physical == false) then
+    -- (spells with no element, like cures and buffs, don't use MAB)
+    if spell.element and spell.element ~= 15 and (spell.skill == 36 or spell.skill == 39 or Merits.is_magical_blu(spell)) then
         local m = Magic.mab(stats)
         snap.mab_merits = Merits.mab_for_spell(spell)
         snap.mab = m.total + snap.mab_merits

@@ -60,6 +60,14 @@ local ANCIENT = {
     ['Flare II'] = true, ['Freeze II'] = true, ['Tornado II'] = true, ['Quake II'] = true, ['Burst II'] = true, ['Flood II'] = true,
 }
 
+-- Magical blue magic: Windower's resources flag each spell physical or not.
+-- If an older resource file has no flag, an element means magical.
+function Merits.is_magical_blu(spell)
+    if not spell or spell.skill ~= SKILL_BLUE then return false end
+    if spell.physical ~= nil then return spell.physical == false end
+    return spell.element ~= nil and spell.element ~= 15
+end
+
 local function is_helix(spell)
     return spell.en:find('helix') ~= nil
 end
@@ -100,7 +108,7 @@ function Merits.macc_for_spell(spell)
         add('Ninjutsu Mag. Acc.', Merits.level('ninjutsu_magic_accuracy', 'Ninjutsu Magic Accuracy') * 5)
     elseif job == 'SCH' and is_helix(spell) then
         add('Helix', Merits.level('helix_magic_attack', 'Helix Magic Acc./Atk.') * 3)
-    elseif job == 'BLU' and spell.skill == SKILL_BLUE and spell.physical == false then
+    elseif job == 'BLU' and Merits.is_magical_blu(spell) then
         add('Magical Accuracy', Merits.level('magical_accuracy', 'Magical Accuracy') * 2)
     end
     return total, parts
