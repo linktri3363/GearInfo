@@ -741,7 +741,7 @@ function job_trait_value(trait, job, level)
 end
 
 -- BLU: 8 trait points per tier from set spells, +1 tier each from the 100 and
--- 1200 job point gifts (only for traits that have at least one tier from spells).
+-- 1200 job point gifts (BG Wiki: BLU Traits, Attack Bonus).
 function blu_trait_value(trait, spell_trait)
 	if player.main_job ~= 'BLU' then return 0 end
 	local ok, data = pcall(windower.ffxi.get_mjob_data)
@@ -751,12 +751,14 @@ function blu_trait_value(trait, spell_trait)
 		local s = Blu_spells[id]
 		if s and s.trait == spell_trait then points = points + (s.points or 0) end
 	end
-	local tier = math.floor(points / 8)
+	-- Spells give at most tier IV; the gifts only apply to a trait that already
+	-- has a full tier (8 points) since a hotfix; BLU tops out at tier VI.
+	local tier = math.min(math.floor(points / 8), 4)
 	if tier == 0 then return 0 end
 	local jp = player.job_points[player.main_job:lower()]['jp_spent']
 	tier = tier + (jp >= 1200 and 2 or jp >= 100 and 1 or 0)
 	local ranks = Job_Traits[trait].ranks
-	return ranks[math.min(tier, #ranks)]
+	return ranks[math.min(tier, 6, #ranks)]
 end
 
 function job_gift_value(gift_name)
