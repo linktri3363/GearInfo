@@ -43,6 +43,7 @@ require 'Buff_Processing'
 require 'Packet_parsing'
 Display = require('display')
 Merits = require('merits')
+Abilities = require('abilities')
 Magic = require('magic')
 
 windower.register_event('load', function()
@@ -1015,7 +1016,9 @@ function update()
 				dt  = Gear_info['DT'],
 				pdt = Gear_info['PDT'] + Gear_info['DT'] + Gear_info['PDT2'],
 				pdt_cap = Gear_info['PDT2'] < 0 and cap2(Gear_info['PDT2']) or -50,
-				mdt = Gear_info['MDT'] + Gear_info['DT'] + Gear_info['MDT2'],
+				-- Shell counts in the same magic damage taken term as gear
+				shell = Buffs_inform['Shell'] or 0,
+				mdt = Gear_info['MDT'] + Gear_info['DT'] + Gear_info['MDT2'] - (Buffs_inform['Shell'] or 0),
 				mdt_cap = Gear_info['MDT2'] < 0 and cap2(Gear_info['MDT2']) or -50,
 				bdt = Gear_info['BDT'] + Gear_info['DT'],
 			}
@@ -1044,6 +1047,8 @@ function update()
 				}
 			end
 			if p.show_Evasion then view.eva = c.eva + (cal.eva or 0) end
+			-- positional bonuses (Innin, Yonin, Ambush): shown dim when not counted
+			view.positional = Abilities.positional
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
 		end
 		if p.show_SIRD then

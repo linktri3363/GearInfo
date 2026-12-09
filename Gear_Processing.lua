@@ -467,20 +467,20 @@ function get_player_att(stat_table)
 	-- Attack (2H) 
 	if table.containskey(two_handers, stat_table['main']['skill']) then
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + get_smite() + multi))
 		Total_att.main = BA_multi
 		--print(base_attack, get_smite(), multi, Buffs_inform['Attack perc'])
 	-- Attack (H2H)
 	elseif stat_table['main']['skill'] == 'Hand-to-Hand' then
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + get_smite() + multi))
-		Total_att.main = BA_multi + Buffs_inform['Attack']
+		Total_att.main = BA_multi
 	-- Attack (1H main)
 	else
 		local base_attack = 8 + stat_table['main'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
 		Total_att.main = BA_multi
 	end
@@ -488,21 +488,21 @@ function get_player_att(stat_table)
 	-- Attack (1H sub)
 	if player.equipment.sub.id ~= 0 and player.equipment.sub.category == 'Weapon' and player.equipment.sub.damage then
 		local base_attack = 8 + stat_table['sub'].value + math.floor( (stat_table['STR'] + Buffs_inform['STR']) / 2) + stat_table['Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Melee Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
 		Total_att.sub = BA_multi
 	end
 	-- Ranged Attack
 	if player.equipment.range.id ~= 0 and player.equipment.range.category == 'Weapon' and player.equipment.range['damage'] then
-		local base_attack = 8 + stat_table['range'].value + stat_table['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local base_attack = 8 + stat_table['range'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack'] + Buffs_inform['Ranged Attack']
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Ranged Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
 		Total_att.range = BA_multi
 	end
 	
 	if player.equipment.range.id == 0 and player.equipment.ammo.id ~= 0 and player.equipment.ammo.category == 'Weapon' and player.equipment.ammo['damage'] then
-		local base_attack = 8 + stat_table['ammo'].value + stat_table['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack']
-		local multi = Buffs_inform['Attack perc'] / 1024
+		local base_attack = 8 + stat_table['ammo'].value + stat_table['STR'] + Buffs_inform['STR'] + stat_table['Ranged Attack'] + get_player_att_from_job() + Buffs_inform['Attack'] + Buffs_inform['Ranged Attack']
+		local multi = (Buffs_inform['Attack perc'] + Buffs_inform['Ranged Attack perc']) / 1024
 		local BA_multi = math.floor(base_attack * (1 + multi))
 		Total_att.ammo = BA_multi
 	end
@@ -578,7 +578,7 @@ function get_player_evasion(stat_table)
 	--stat_table = get_blue_mage_stats_from_equipped_spells(stat_table)
 	
 	--notice(stat_table['AGI'] .. ' | ' .. stat_table['Evasion skill'] .. ' | ' .. eva_from_skill(stat_table['Evasion skill'] ) .. ' | ' .. get_player_eva_from_job().. ' | ' .. stat_table['Evasion'])
-	local evasion = math.floor( (stat_table['AGI'] + Buffs_inform['AGI'])/2 ) + ( eva_from_skill(stat_table['Evasion skill'] ) ) + ( get_player_eva_from_job() + stat_table['Evasion'])
+	local evasion = math.floor( (stat_table['AGI'] + Buffs_inform['AGI'])/2 ) + ( eva_from_skill(stat_table['Evasion skill'] ) ) + ( get_player_eva_from_job() + stat_table['Evasion']) + Buffs_inform['Evasion']
 	return evasion
 end
 
@@ -856,6 +856,35 @@ function print_traits()
 			line = line .. (', BLU %d (%d pts%s)'):format(blu, points, #parts > 0 and (': ' .. table.concat(parts, ', ')) or '')
 		end
 		chat(line .. (', gifts %d = %d'):format(g, math.max(main, sub, blu) + g))
+	end
+	-- what each active buff adds (abilities, songs, rolls, Geomancy, Shell)
+	local keys = {'Accuracy', 'Ranged Accuracy', 'Attack', 'Ranged Attack', 'Attack perc', 'Ranged Attack perc',
+		'Melee Attack perc', 'Evasion', 'Magic Accuracy', 'Magic Atk. Bonus', 'Shell', 'ja_haste', 'ma_haste', 'Store TP'}
+	local any = false
+	for _, buff in pairs((_ExtraData and _ExtraData.player and _ExtraData.player.buff_details) or {}) do
+		local parts = {}
+		for _, k in ipairs(keys) do
+			local v = tonumber(buff[k])
+			if v and v ~= 0 then
+				if k:find('perc') or k:find('haste') then
+					parts[#parts + 1] = ('%s %+.1f%%'):format(k, v / 1024 * 100)
+				elseif k == 'Shell' then
+					parts[#parts + 1] = ('MDT %.1f%%'):format(v)
+				else
+					parts[#parts + 1] = ('%s %+d'):format(k, v)
+				end
+			end
+		end
+		if #parts > 0 then
+			any = true
+			chat(('buff %s: %s'):format(buff.full_name or buff.name or buff.id, table.concat(parts, ', ')))
+		end
+	end
+	if not any then chat('no active buffs change Accuracy, Attack, Evasion, MAcc, MAB, MDT, haste or STP') end
+	local pos = Abilities.position()
+	chat(('position vs target: %s'):format(pos or 'no target'))
+	for _, b in pairs(Abilities.positional or {}) do
+		chat(('%s %+d: %s'):format(b.label, b.value, b.active and 'counted' or 'not counted'))
 	end
 end
 

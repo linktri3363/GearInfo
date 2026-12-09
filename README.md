@@ -45,7 +45,7 @@ Acc      1320 / 1290
 | **TP / Ranged** | TP per hit and hits to 1000 TP (and hits after a weapon skill if you saved one with `//gi save wstp`) |
 | **DW** | Dual Wield from gear against the gear DW you need after traits (the gear number is gold while short, green when met, red when over), plus your trait DW from job / subjob / BLU spells |
 | **MA** | Martial Arts from gear, and how much more you need: gold **need**, green **capped**, red **over** |
-| **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage |
+| **Damage Taken** | DT, PDT, MDT and BDT as reductions (59% = takes 59% less), one per line. Green at or past the cap, red only if gear makes you take more damage. MDT includes Shell (it counts toward the same cap as gear), with a **+ Shell** line under it so you can still read your gear's share |
 | **Acc / Att / Defense** | Accuracy and attack (main / off-hand, ranged), evasion and defense. See [Accuracy, Attack, Evasion and Defense](#accuracy-attack-evasion-and-defense) |
 | **SIRD** | Spell Interruption Rate Down from gear (rank augments included) and merits, with **+ Gear** / **+ Merits** under it when you have the merit. Green at 102% or more, where physical hits can no longer interrupt you |
 | **STP** | Total Store TP, with the parts under it: gear (and `//gi stp`), job traits (SAM, BLU spells), SAM merits, job point gifts, buffs |
@@ -141,6 +141,32 @@ Categories counted (+1 per rank, shown as **+ JP**):
 
 `//gi jp` lists the ranks GearInfo has saved.
 
+### Job abilities
+
+Job point category ranks come from Windower (it reads them from the job point packet sent when you zone). `//gi traits` lists what each active buff adds.
+
+| Ability | Adds |
+|---|---|
+| Focus (MNK, or MNK support) | Accuracy = MNK level + 1, + Focus Effect JP (+1/rank) |
+| Dodge (MNK, or MNK support) | Evasion = MNK level + 1, + Dodge Effect JP (+2/rank) |
+| Mighty Strikes / Hundred Fists | Accuracy +2 per Effect JP rank |
+| Aggressor | Accuracy +25, Evasion −25, + Aggressor Effect JP (+1 Accuracy/rank) |
+| Composure | Accuracy by level, + Composure Effect JP (+1/rank) |
+| Conspirator | Accuracy +15 (the minimum; it can reach +49 depending on how many have enmity), + Conspirator Effect JP |
+| Swordplay | Accuracy/Evasion +3 on use and +3 per tick, up to 60 + Swordplay Effect JP |
+| Saboteur | Magic Accuracy +2 per Saboteur Effect JP rank |
+| Sharpshot | Ranged Accuracy +40, + Sharpshot Effect JP (+2 Ranged Attack/rank) |
+| Velocity Shot | Ranged Attack +15%, melee Attack −15%, + Velocity Shot Effect JP (+2 Ranged Attack/rank) |
+| Innin | Evasion −30 decaying to −10 (1 per 15 s). From behind: Innin Effect JP (+1 Accuracy/rank) |
+| Yonin | Accuracy −30 decaying to −10. In front: Yonin Effect JP (+2 Evasion/rank) |
+| Ambush (THF merit) | From behind: Accuracy and Ranged Accuracy +3 per merit level |
+| COR | Ranged Accuracy Bonus JP (+1/rank), always on |
+| PUP | Martial Arts Effect JP (−2 delay/rank) |
+| NIN / BRD | Ninjutsu Accuracy Bonus / Song Accuracy Bonus JP (+1 MAcc/rank) in Last Cast |
+| Shell, Shellra | Magic damage taken −11% (I), −16% (II), −22% (III), −26% (IV), −29% (V); tier from the spell name, V if GearInfo didn't see the cast |
+
+**Positional bonuses** (Innin, Yonin, Ambush) show as their own line under Acc or Defense. GearInfo works out whether you're in front of or behind your target from its facing (the same math as Windower's MobCompass): a 90° cone straight ahead counts as front, a 90° cone straight behind as behind. Yonin also counts as front whenever the mob is attacking you. When GearInfo thinks the condition isn't met, the line is dim with "(not counted)". Mob facing only updates when the server sends the mob's position, so it can lag a turning mob briefly. Innin's and Yonin's own positional amounts were never measured, so only their job point parts are counted.
+
 ### Merits
 
 Windower reports your merit levels from the merit data the server sends at login and on zoning, so GearInfo reads them directly and nothing is sent. Attribute and skill merits are already in the stats and skills the server reports. These are the ones GearInfo adds, using the game's own merit descriptions (job merits only count on that main job):
@@ -208,7 +234,7 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 | `//gi dt` | Lists the DT / PDT / MDT / BDT GearInfo reads from each equipped piece |
 | `//gi checkparam [clear]` | Shows (or clears) the Acc / Eva corrections saved from /checkparam for the current job |
 | `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
-| `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts |
+| `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts, then what each active buff adds and where you stand relative to your target |
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF, STR / DEX / VIT / AGI and Spell Interruption Rate Down GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
 | `//gi jp` | Lists the saved job point category ranks |
 | `//gi merits` | Lists the merits GearInfo counts for your current job |

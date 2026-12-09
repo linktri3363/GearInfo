@@ -280,6 +280,9 @@ function Display:render(view)
         sub('DT', 'DT', dt_cs(d.dt, -50))
         sub('DT', 'PDT', dt_cs(d.pdt, d.pdt_cap))
         sub('DT', 'MDT', dt_cs(d.mdt, d.mdt_cap))
+        if (d.shell or 0) > 0 then
+            sub('DT', '   + Shell', cs(COL.text, ('%d%%'):format(math.floor(d.shell + 0.5))))
+        end
         sub('DT', 'BDT', dt_cs(d.bdt, -50))
     end
 
@@ -289,6 +292,13 @@ function Display:render(view)
         if a.sub > 0 then v = v .. cs(COL.dim, ' / ') .. cs(COL.text, a.sub) end
         if a.range > 0 then v = v .. SEP .. cs(COL.dim, 'Ranged ') .. cs(COL.ranged, a.range) end
         row('Acc', v)
+        local pz = view.positional or {}
+        for _, key in ipairs({'acc', 'ambush'}) do
+            local b = pz[key]
+            if b then
+                sub('Acc', '+ ' .. b.label, cs(b.active and COL.good or COL.dim, ('%+d'):format(b.value) .. (b.active and '' or '  (not counted)')))
+            end
+        end
     end
 
     if show.att and view.att then
@@ -363,6 +373,10 @@ function Display:render(view)
         if show.eva and view.eva then parts[#parts + 1] = cs(COL.dim, 'Eva ') .. cs(COL.text, view.eva) end
         if show.def and view.def then parts[#parts + 1] = cs(COL.dim, 'Def ') .. cs(COL.text, view.def) end
         row('Defense', table.concat(parts, SEP))
+        local b = (view.positional or {}).eva
+        if b and show.eva then
+            sub('Defense', '+ ' .. b.label, cs(b.active and COL.good or COL.dim, ('%+d Eva'):format(b.value) .. (b.active and '' or '  (not counted)')))
+        end
     end
 
     -- Spell Interruption Rate Down from gear and merits. 102% or more means

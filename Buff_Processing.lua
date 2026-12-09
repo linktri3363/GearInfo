@@ -29,6 +29,10 @@ function check_buffs()
 	local song_found = false
 	local song_found2 = false
 	
+	-- where you stand relative to your target, for positional bonuses
+	local pos, pos_mob = Abilities.position()
+	Abilities.positional = {}
+
 	for index, buff in pairs(_ExtraData.player.buff_details) do
 		--print(buff.name, buff['full_name'] or '')
 		local this_buff = _ExtraData.player.buff_details[index]
@@ -138,9 +142,7 @@ function check_buffs()
 		if buff.id == 460 then -- blood rage %/1024
 			this_buff["Critical hit rate"] = 205
 		end
-		if buff.id == 419 then -- composure
-			this_buff['Accuracy'] = math.floor(((24 * player.main_job_level) + 74) / 49 ) + player.job_points['rdm']['composure_effect']
-		end
+		-- (Composure is in abilities.lua)
 		if buff.id == 512 and Ionis_zones:contains(windower.ffxi.get_info().zone) then -- ionis
 			this_buff['g_haste'] = 30
 			this_buff['Accuracy'] = 20
@@ -211,6 +213,8 @@ function check_buffs()
 		elseif buff.id == 227 then -- ninja spell
 			this_buff['Store TP'] = 10
 		end
+		-- job abilities, their job point categories, positional bonuses, Shell
+		Abilities.apply(buff, this_buff, pos, pos_mob)
 		
 		local trust_names = L{"Cornelia", 'Kupofried', 'Brygid', 'KuyinHathdenna', 'Moogle', 'Sakura', 'StarSibyl'}
 		
@@ -467,6 +471,7 @@ function calculate_total_haste()
 								['STR'] = 0,['DEX'] = 0,['VIT'] = 0,['AGI'] = 0,['INT'] = 0,['MND'] = 0,['CHR'] = 0,
 								['Accuracy'] = 0, ['Ranged Accuracy'] = 0, 
 								['Attack'] = 0, ['Attack perc'] = 0,
+								['Ranged Attack'] = 0, ['Ranged Attack perc'] = 0, ['Melee Attack perc'] = 0, ['Shell'] = 0,
 								['Evasion'] = 0,['DEF'] = 0,['Defence perc'] = 0,
 								['Magic Accuracy'] = 0, ['Magic Atk. Bonus'] = 0,
 								['Magic Evasion'] = 0,['Magic Def. Bonus'] = 0,
@@ -502,11 +507,14 @@ function calculate_total_haste()
 
 	for k, v in pairs(_ExtraData.player.buff_details) do
 		for index, value in pairs(v) do
-			if Buffs_inform[index] then
+			if Buffs_inform[index] and type(value) == 'number' then
 				Buffs_inform[index] = Buffs_inform[index] + value
 			end
 		end
 	end
+	
+	-- bonuses not tied to a buff (always-on job points, Ambush)
+	Abilities.character(Buffs_inform, (Abilities.position()))
 	
 	return Buffs_inform
 end

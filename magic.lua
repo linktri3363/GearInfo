@@ -346,6 +346,9 @@ function Magic.compute(keys, equip, stats, spell)
         manual = manual_macc or 0,
     }
     r.merits, r.merit_parts = Merits.macc_for_spell(spell)
+    -- job point categories for one kind of spell
+    if spell and spell.skill == 39 then r.jp = r.jp + Abilities.jp('NIN', 'ninjutsu_accuracy_bonus') end
+    if spell and (spell.skill == 40 or spell.type == 'BardSong') then r.jp = r.jp + Abilities.jp('BRD', 'song_accuracy_bonus') end
     local total = 0
     for _, key in ipairs(keys) do
         local base = Magic.base[key] or (player.skills and player.skills[key]) or 0

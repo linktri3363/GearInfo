@@ -95,6 +95,16 @@ end
 
 -- SAM Store TP trait: I at 10 (+10), II at 30 (+15), III at 50 (+20),
 -- IV at 70 (+25), V at 90 (+30). A Master Level SAM support job can reach III.
+-- MNK Martial Arts: I at 1 (delay 400), II at 16, III at 31, IV at 46,
+-- V at 61, VI at 75, VII at 82 (each tier -20 more).
+function mnk_martial_arts(level)
+	level = level or 0
+	if level >= 82 then return 280 elseif level >= 75 then return 300 elseif level >= 61 then return 320
+	elseif level >= 46 then return 340 elseif level >= 31 then return 360 elseif level >= 16 then return 380
+	elseif level >= 1 then return 400 end
+	return 480
+end
+
 function sam_store_tp(level)
 	level = level or 0
 	if level >= 90 then return 30 elseif level >= 70 then return 25 elseif level >= 50 then return 20
@@ -192,14 +202,7 @@ function determine_Weapon_Delay()
 		local SubJ_Base_Delay = 480
 		
 		if player.main_job == 'MNK'  then
-			if player.main_job_level == 1 then  MainJ_Base_Delay = 400
-			elseif player.main_job_level  > 1 and player.main_job_level  < 31 then MainJ_Base_Delay = 380
-			elseif player.main_job_level  > 30 and player.main_job_level  < 46 then MainJ_Base_Delay = 360
-			elseif player.main_job_level  > 45 and player.main_job_level  < 61 then MainJ_Base_Delay = 340
-			elseif player.main_job_level  > 60 and player.main_job_level  < 75 then MainJ_Base_Delay = 320
-			elseif player.main_job_level  > 74 and player.main_job_level  < 82 then MainJ_Base_Delay = 300
-			elseif player.main_job_level  > 81 then MainJ_Base_Delay = 280
-			end
+			MainJ_Base_Delay = mnk_martial_arts(player.main_job_level)
 		end
 		
 		if player.main_job == 'PUP'  then
@@ -212,16 +215,19 @@ function determine_Weapon_Delay()
 		end
 		
 		if player.sub_job and player.sub_job == 'MNK'  then
-			if player.sub_job_level  == 1 then  SubJ_Base_Delay = 400
-			elseif player.sub_job_level   > 1 and player.sub_job_level   < 31 then SubJ_Base_Delay = 380
-			elseif player.sub_job_level   > 30 and player.sub_job_level   < 46 then SubJ_Base_Delay = 360
-			elseif player.sub_job_level   > 45  then SubJ_Base_Delay = 340
-			end
+			SubJ_Base_Delay = mnk_martial_arts(player.sub_job_level)
 		end
 		
 		if player.sub_job and player.sub_job == 'PUP'  then
-			if player.sub_job_level  > 24 then  SubJ_Base_Delay = 400
+			-- Martial Arts I at 25, II at 50 (reachable with Master Levels)
+			if player.sub_job_level >= 50 then SubJ_Base_Delay = 380
+			elseif player.sub_job_level >= 25 then SubJ_Base_Delay = 400
 			end
+		end
+		
+		-- PUP job point category: Martial Arts Effect, -2 delay per rank
+		if player.main_job == 'PUP' then
+			MainJ_Base_Delay = MainJ_Base_Delay - Abilities.jp('PUP', 'martial_arts_effect') * 2
 		end
 		
 		local jp = player.job_points[player.main_job:lower()]['jp_spent']
