@@ -51,16 +51,14 @@ function on_action(action)
 											--'Slow','Slow II','Slowga','Slowga II',
 											}
 	-- check for haste spikes from haste samba
+	-- Any of your melee hits (every target, every hit) showing the haste
+	-- additional effect means a dancer's Haste Samba daze is on that target.
 	if action.actor_id == player.id and action.category == 1 then
-		if action.targets[1].actions[1].reaction == 8 then
-			if action.targets[1].actions[1].add_effect_animation == 23 then
-				--add_to_chat(122, 'haste spikes')
-				if buff_info.h_spikes ~= true then
+		for _, target in ipairs(action.targets or {}) do
+			for _, act in ipairs(target.actions or {}) do
+				if act.add_effect_animation == 23 then
+					buff_info.h_spikes_time = os.time()
 					buff_info.h_spikes = true
-				end
-			elseif action.targets[1].actions[1].add_effect_animation ~= 23 then
-				if buff_info.h_spikes == true then
-					buff_info.h_spikes = false
 				end
 			end
 		end

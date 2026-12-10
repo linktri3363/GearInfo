@@ -541,21 +541,38 @@ function calculate_total_haste()
 		if v['Main job'] == 'DNC' then DNC_main_in_party = true end
 	end
 	
-	if buff_info.h_spikes and windower.ffxi.get_player().status == 1 then
+	-- Haste Samba (job ability haste).
+	-- Your own samba: you have the Haste Samba status (370) the whole time it's
+	-- up, engaged or not: 5% + 1% per Haste Samba Effect merit as main DNC,
+	-- 5% as sub DNC.
+	-- Someone else's samba: your hits on a target they've dazed show the haste
+	-- additional effect (see Action_Processing); it counts while you've seen it
+	-- in the last 10 seconds.
+	local own_samba = false
+	for _, b in pairs(_ExtraData.player.buff_details or {}) do
+		if b.id == 370 then own_samba = true end
+	end
+	if not own_samba then
+		local me = windower.ffxi.get_player()
+		for _, id in ipairs((me and me.buffs) or {}) do
+			if id == 370 then own_samba = true end
+		end
+	end
+	local spikes = buff_info.h_spikes_time and (os.time() - buff_info.h_spikes_time) <= 10
+	if own_samba then
 		if player.main_job == 'DNC' then
-			-- your own samba: 5% + 1% per Haste Samba Effect merit
 			Buffs_inform.ja_haste = Buffs_inform.ja_haste + Merits.haste_samba_self()
-		elseif dancer_main then
-			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 101
-		elseif DNC_main_in_party then
+		else
+			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 51
+		end
+	elseif spikes then
+		if dancer_main or DNC_main_in_party then
 			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 101
 		else
 			Buffs_inform.ja_haste = Buffs_inform.ja_haste + 51
 		end
-	else
-		Buffs_inform.ja_haste = 0
-		buff_info.h_spikes = false
 	end
+	buff_info.h_spikes = own_samba or spikes or false
 	
 --	local temp_buffs = table.copy(_ExtraData.player.buff_details)
 
