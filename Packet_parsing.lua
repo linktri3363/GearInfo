@@ -125,7 +125,7 @@ function check_these_buffs(x, y)
 	for n, new in pairs(new_buffs) do
 		new_buffs[n].matched = nil
 		for i, old in pairs(old_buffs) do
-			if new.id == old.id and not old.matched and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) then
+			if new.id == old.id and new.time and old.time and not old.matched and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) then
 				new_buffs[n].matched = true
 				old_buffs[i].matched = true
 				new_buffs[n].time_diff = new.time - old.time
@@ -193,7 +193,7 @@ function check_these_buffs(x, y)
 		-- all buffs have matched and time increases are all the same, assume a buff dropped or there was a time shift to all buffs
 		for n,new in pairs(new_buffs) do
 			for i,old in pairs(_ExtraData.player.buff_details) do
-				if old.id == new.id and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) and not old.time_added and not new.time_added then
+				if old.id == new.id and old.time and new.time_diff and not buffs_to_ignore:contains(new.id) and not buffs_to_ignore:contains(old.id) and not old.time_added and not new.time_added then
 					_ExtraData.player.buff_details[i].time = _ExtraData.player.buff_details[i].time + new_buffs[n].time_diff
 					_ExtraData.player.buff_details[i].time_added = true
 					new_buffs[n].time_added = true
@@ -274,7 +274,7 @@ parse.i[0x063] = function (data)
                 newbuffs[n].matched_exactly = nil
                 for i,old in pairs(_ExtraData.player.buff_details) do
                     -- Find unchanged buffs
-                    if old.id == new.id and math.abs(old.time-new.time) < 1 and not old.matched_exactly then
+                    if old.id == new.id and old.time and new.time and math.abs(old.time-new.time) < 1 and not old.matched_exactly then
 						local temp_time = newbuffs[n].time
 						local temp_date = newbuffs[n].date
 						table.reassign(newbuffs[n],_ExtraData.player.buff_details[i])
