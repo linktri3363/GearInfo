@@ -249,7 +249,12 @@ function desypher_description(discription_string, item_t)
 	discription_string = string.gsub(discription_string, 'Mag%.%s?Eva%.', 'Magic_evasion' )
 	discription_string = string.gsub(discription_string, 'Magic Eva%.', 'Magic_evasion' )
 	discription_string = string.gsub(discription_string, 'Eva%.', 'Evasion' )  -- augments: "Eva.+15"
-	discription_string = string.gsub(discription_string, '\"Magic Def. Bonus\"', 'Magic Def. Bonus' )
+	-- "Magic Def. Bonus" and its other wordings (augments: "Mag.Def.Bns.")
+	discription_string = string.gsub(discription_string, '"Magic%.? Def%.? Bonus"', 'Magic_def_bonus' )
+	discription_string = string.gsub(discription_string, '"Mag%.%s?Def%.%s?Bo?n?u?s%.?"', 'Magic_def_bonus' )
+	discription_string = string.gsub(discription_string, '"Mag%.%s?Def%.%s?Bns%."', 'Magic_def_bonus' )
+	discription_string = string.gsub(discription_string, '"M%.%s?Def%.%s?B%."', 'Magic_def_bonus' )
+	discription_string = string.gsub(discription_string, 'Magic Defense%s?([+-]%d)', 'Magic_def_bonus%1' )
 
 	discription_string = string.gsub(discription_string, '"?Store TP"?', 'Store_TP')
 	
@@ -288,7 +293,7 @@ function desypher_description(discription_string, item_t)
 	local valid_strings = L{'Delay','DEF','HP','MP','STR','DEX','VIT','AGI','INT','MND','CHR',
 								'Accuracy','Acc.','Attack','Atk.',
 								'Ranged_accuracy', 'Ranged_attack',
-								'Magic_accuracy', 'Magic Atk. Bonus',
+								'Magic_accuracy', 'Magic Atk. Bonus', 'Magic_evasion', 'Magic_def_bonus',
 								'Haste','\"Slow\"','Store_TP','\"Dual Wield\"','\"Fast Cast\"','\"Martial Arts\"',
 								'DMG','PDT','MDT','BDT','D_T','MDT_2','PDT_2',
 								'Evasion',
@@ -313,6 +318,7 @@ function desypher_description(discription_string, item_t)
 		['Ranged_accuracy'] =  'Ranged Accuracy' ,
 		['Ranged_attack'] =  'Ranged Attack' ,
 		['Magic_evasion'] = 'Magic Evasion',
+		['Magic_def_bonus'] = 'Magic Def. Bonus',
 		["Great axe skill"] = "Great Axe skill" ,
 		["Great katana skill"] = "Great Katana skill",
 		["Great sword skill"] = "Great Sword skill",
@@ -355,7 +361,7 @@ function get_equip_stats(equipment_table)
 
 	local stat_table = { ['Haste'] = 0, ['Slow'] = 0, ['Dual Wield'] = 0, ['Store TP'] = 0, ['Accuracy'] = 0, ['Attack'] = 0, ['Ranged Accuracy'] = 0, ['Ranged Attack'] = 0,
 									['Evasion'] = 0,
-									['Magic Accuracy'] = 0, ['Magic Atk. Bonus'] = 0,
+									['Magic Accuracy'] = 0, ['Magic Atk. Bonus'] = 0, ['Magic Evasion'] = 0, ['Magic Def. Bonus'] = 0,
 
 									['DT'] = 0, ['PDT'] = 0, ['PDT2'] = 0, ['MDT'] = 0, ['MDT2'] = 0, ['BDT'] = 0,
 									['DEF'] = 0, ['Spell interruption rate down'] = 0,

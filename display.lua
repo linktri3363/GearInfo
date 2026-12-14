@@ -49,6 +49,7 @@ local SEC = {
     Magic   = {150, 200, 255},
     MAcc    = {150, 200, 255},
     MAB     = {150, 200, 255},
+    MEva    = {255, 235, 150},
     ['Last Cast'] = {150, 200, 255},
     Cast    = {150, 200, 255},
 }
@@ -385,6 +386,27 @@ function Display:render(view)
         end
     end
 
+    -- Magic Evasion and "Magic Def. Bonus" (not reported by /checkparam)
+    if show.meva and view.meva then
+        local function plus(section, name, n)
+            n = tonumber(n) or 0
+            if n ~= 0 then sub(section, '+ ' .. name, cs(COL.text, ('%+d'):format(n))) end
+        end
+        local e, d = view.meva.meva, view.meva.mdb
+        row('MEva', cs(COL.text, e.total) .. SEP .. cs(COL.dim, 'MDB ') .. cs(COL.text, d.total))
+        sub('MEva', 'Base', cs(COL.text, e.base))
+        plus('MEva', 'Gear', e.gear)
+        plus('MEva', 'Traits', e.traits)
+        plus('MEva', 'JP', e.jp)
+        plus('MEva', 'Buffs', e.buffs)
+        plus('MEva', 'Food', e.food)
+        local parts = {}
+        for _, pr in ipairs({{'Gear', d.gear}, {'Traits', d.traits}, {'JP', d.jp}, {'Buffs', d.buffs}, {'Food', d.food}}) do
+            if (tonumber(pr[2]) or 0) ~= 0 then parts[#parts + 1] = cs(COL.dim, pr[1] .. ' ') .. cs(COL.text, ('%+d'):format(pr[2])) end
+        end
+        if #parts > 0 then sub('MEva', 'MDB', table.concat(parts, SEP)) end
+    end
+
     -- Debuffs on you and what they take off the rows above (already
     -- included). Acc / Eva need a /checkparam to measure; MAcc / MAB can't be.
     if show.debuffs and view.debuffs then
@@ -410,7 +432,7 @@ function Display:render(view)
         if f.name then
             row('Food', cs(COL.text, f.name))
             local parts = {}
-            for _, k in ipairs({'Acc', 'Att', 'RAcc', 'RAtt', 'Eva', 'MAcc', 'MAB'}) do
+            for _, k in ipairs({'Acc', 'Att', 'RAcc', 'RAtt', 'Eva', 'MAcc', 'MAB', 'MEva', 'MDB'}) do
                 local v = f.applied and f.applied[k]
                 if v and v ~= 0 then parts[#parts + 1] = cs(COL.dim, k .. ' ') .. cs(COL.text, ('%+d'):format(v)) end
             end

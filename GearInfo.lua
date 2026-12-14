@@ -47,6 +47,7 @@ Abilities = require('abilities')
 Hate = require('hatelist')
 Food = require('food')
 Debuffs = require('debuffs')
+MEva = require('meva')
 Magic = require('magic')
 
 windower.register_event('load', function()
@@ -248,6 +249,7 @@ windower.register_event('addon command', function(command, ...)
 			settings.player.show_SIRD = false
 			settings.player.show_food = false
 			settings.player.show_debuffs = false
+			settings.player.show_meva = false
 			settings.player.show_magic = false
 			settings.player.show_cast = false
 			settings.player.show_STP = false
@@ -353,6 +355,9 @@ windower.register_event('addon command', function(command, ...)
 			elseif sub == 'food' then
 				settings.player.show_food = not settings.player.show_food
 				log('Show Food = '..tostring(settings.player.show_food))
+			elseif sub == 'meva' or sub == 'mdb' then
+				settings.player.show_meva = not settings.player.show_meva
+				log('Show Magic Evasion / Magic Def. Bonus = '..tostring(settings.player.show_meva))
 			elseif sub == 'debuffs' or sub == 'debuff' then
 				settings.player.show_debuffs = not settings.player.show_debuffs
 				log('Show Debuffs = '..tostring(settings.player.show_debuffs))
@@ -438,6 +443,7 @@ windower.register_event('addon command', function(command, ...)
 				settings.player.show_SIRD = true
 				settings.player.show_food = true
 				settings.player.show_debuffs = true
+				settings.player.show_meva = true
 				settings.player.show_magic = true
 				settings.player.show_cast = true
 				settings.player.show_STP = true
@@ -1050,7 +1056,7 @@ function update()
 				dw = p.show_DW_Stuff and DW, ma = p.show_MA_Stuff and MA, stp = p.show_STP,
 				dt = p.show_dt_Stuff, acc = p.show_acc_Stuff, att = p.show_att_Stuff,
 				eva = p.show_Evasion, def = p.show_Defence, magic = p.show_magic, cast = p.show_cast,
-				sird = p.show_SIRD, food = p.show_food, debuffs = p.show_debuffs ~= false,
+				sird = p.show_SIRD, food = p.show_food, debuffs = p.show_debuffs ~= false, meva = p.show_meva ~= false,
 			},
 		}
 
@@ -1135,6 +1141,9 @@ function update()
 			view.positional = Abilities.positional
 			if p.show_Defence then view.def = c.def + (player.defense_offset or 0) end
 		end
+		if p.show_meva ~= false then
+			view.meva = MEva.compute(Gear_info)
+		end
 		if p.show_debuffs ~= false then
 			view.debuffs = Debuffs.view()
 		end
@@ -1202,7 +1211,7 @@ end)
 loop_count = 0
 frame_count = 0
 -- Bump when desypher_description changes so saved gear is re-parsed.
-PARSER_VERSION = 3
+PARSER_VERSION = 4
 pending_reparse = false
 PLAYER_KEEP = {'equipment', 'stats', 'position', 'stats_added', 'stats_other',
 	'server_attack', 'server_defense', 'attack_offset', 'defense_offset',

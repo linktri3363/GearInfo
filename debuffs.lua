@@ -48,6 +48,10 @@ local INFO = {
     [21]  = {name = 'Addle',          macc = true},
     [175] = {name = 'Magic Atk. Down', mab = true},
     [559] = {name = 'Magic Atk. Down', mab = true},
+    [167] = {name = 'Magic Def. Down', mdb = true},
+    [560] = {name = 'Magic Def. Down', mdb = true},
+    [404] = {name = 'Magic Evasion Down', meva = true},
+    [564] = {name = 'Magic Evasion Down', meva = true},
 }
 Debuffs.INFO = INFO
 
@@ -159,6 +163,8 @@ function Debuffs.view(c)
     end
     if Debuffs.affects('macc') then v.uncounted[#v.uncounted + 1] = 'MAcc' end
     if Debuffs.affects('mab') then v.uncounted[#v.uncounted + 1] = 'MAB' end
+    if Debuffs.affects('meva') then v.uncounted[#v.uncounted + 1] = 'MEva' end
+    if Debuffs.affects('mdb') then v.uncounted[#v.uncounted + 1] = 'MDB' end
     return v
 end
 

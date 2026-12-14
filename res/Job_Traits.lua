@@ -43,4 +43,19 @@ return {
 			RDM = {20, 40, 86},
 		},
 	},
+	-- LandSandBoat data/traits.yaml (magic_defense_bonus)
+	magic_defense_bonus = {
+		ranks = {10, 12, 14, 16, 18, 20, 22},
+		jobs = {
+			WHM = {10, 30, 50, 70, 81, 91},
+			RDM = {25, 45, 96},
+			RUN = {10, 30, 50, 70, 76, 91, 99},
+		},
+	},
+	-- BLU only, from set spells (BG Wiki: Magic Evasion Bonus). The tiers add
+	-- up: tier I 10, tier II 10 + 12 = 22. Tier III's value isn't known yet.
+	magic_evasion_bonus = {
+		ranks = {10, 22},
+		jobs = {},
+	},
 }

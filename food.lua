@@ -30,6 +30,8 @@ local NAMES = {
     {'"magic atk. bonus"', 'Magic Atk. Bonus'}, {'magic atk. bonus', 'Magic Atk. Bonus'},
     {'"m. atk. bonus"', 'Magic Atk. Bonus'}, {'magic attack bonus', 'Magic Atk. Bonus'},
     {'magic evasion', 'Magic Evasion'}, {'m. evasion', 'Magic Evasion'},
+    {'"magic def. bonus"', 'Magic Def. Bonus'}, {'magic def. bonus', 'Magic Def. Bonus'},
+    {'"mag. def. bns."', 'Magic Def. Bonus'}, {'"m. def. b."', 'Magic Def. Bonus'},
     {'"store tp"', 'Store TP'}, {'store tp', 'Store TP'},
     {'accuracy', 'Accuracy'}, {'acc.', 'Accuracy'},
     {'attack', 'Attack'}, {'atk.', 'Attack'},
