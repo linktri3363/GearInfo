@@ -284,8 +284,8 @@ function check_buffs()
 			end
 		elseif buff.id == 604 then -- mighty guard
 			this_buff['ma_haste'] = 150
-		elseif buff.id == 228 then -- Embrava max 266 @ 500 Enhancing magic skill
-			this_buff['ma_haste'] = 260
+		elseif buff.id == 228 then -- Embrava: magic haste, 266/1024 at 500+ Enhancing magic skill (caster's skill isn't known; most SCH cap it)
+			this_buff['ma_haste'] = 266
 		elseif buff.id == 33 then -- haste 
 			if buff.full_name == "Haste II" then
 				this_buff['ma_haste'] = 307

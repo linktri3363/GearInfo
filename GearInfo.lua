@@ -574,32 +574,36 @@ windower.register_event('addon command', function(command, ...)
 			list_gear_stats()
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
-		elseif command:lower() == 'songs' then
-			-- every song on you and what GearInfo counts from it
+		elseif command:lower() == 'songs' or command:lower() == 'haste' then
+			-- every buff that gives haste (and every song), what GearInfo counts from it
 			local any = false
+			local function pct(n) return ('%d/1024 (%.1f%%)'):format(n, n / 1024 * 100) end
 			for _, b in pairs(_ExtraData.player.buff_details or {}) do
-				if b.full_name and Bard_Songs then
-					for _, song in pairs(Bard_Songs) do
-						if song.en == b.full_name then
-							any = true
-							local parts = {}
-							if b.ma_haste then parts[#parts + 1] = ('haste %d/1024 (%.1f%%)'):format(b.ma_haste, b.ma_haste / 1024 * 100) end
-							for _, k in ipairs({'Accuracy', 'Attack', 'Ranged Accuracy', 'Ranged Attack', 'Evasion', 'DEF', 'Magic Evasion'}) do
-								if tonumber(b[k]) and b[k] ~= 0 then parts[#parts + 1] = k .. ' ' .. b[k] end
-							end
-							log(('%s from %s%s%s%s, song +%s: %s'):format(b.full_name, tostring(b.Caster or '?'),
-								b.guessed and ' (not seen cast: guessed)' or '', b.SV and ', Soul Voice' or '', b.Marcato and ', Marcato' or '',
-								tostring(b.All_songs or 0), #parts > 0 and table.concat(parts, ', ') or 'nothing'))
-							break
-						end
+				local name = b.full_name or b.name or (res.buffs[b.id] and res.buffs[b.id].en) or tostring(b.id)
+				local parts = {}
+				if tonumber(b.ma_haste) and b.ma_haste ~= 0 then parts[#parts + 1] = 'magic haste ' .. pct(b.ma_haste) end
+				if tonumber(b.ja_haste) and b.ja_haste ~= 0 then parts[#parts + 1] = 'JA haste ' .. pct(b.ja_haste) end
+				if tonumber(b.g_haste) and b.g_haste ~= 0 then parts[#parts + 1] = 'gear haste ' .. pct(b.g_haste) end
+				local is_song = b.All_songs ~= nil or b.id == 214
+				if is_song then
+					for _, k in ipairs({'Accuracy', 'Attack', 'Ranged Accuracy', 'Ranged Attack', 'Evasion', 'DEF', 'Magic Evasion'}) do
+						if tonumber(b[k]) and b[k] ~= 0 then parts[#parts + 1] = k .. ' ' .. b[k] end
 					end
-				elseif b.id == 214 then
+				end
+				if #parts > 0 or is_song then
 					any = true
-					log('March with no song name: not counted')
+					local extra = ''
+					if is_song then
+						extra = (' from %s%s%s%s, song +%s'):format(tostring(b.Caster or '?'),
+							b.guessed and ' (not seen cast: guessed)' or '', b.SV and ', Soul Voice' or '',
+							b.Marcato and ', Marcato' or '', tostring(b.All_songs or 0))
+					end
+					log(('%s%s: %s'):format(name, extra, #parts > 0 and table.concat(parts, ', ') or 'nothing counted'))
 				end
 			end
-			if not any then log('No songs on you.') end
-			log(('Total magic haste from buffs: %d/1024'):format(Buffs_inform and Buffs_inform.ma_haste or 0))
+			if not any then log('No haste buffs on you.') end
+			local mh = Buffs_inform and Buffs_inform.ma_haste or 0
+			log(('Magic haste from buffs: %s%s.'):format(pct(mh), mh > 448 and ', over the 448/1024 (43.75%) cap: anything more adds nothing' or ''))
 		elseif command:lower() == 'merits' then
 			Merits.print()
 		elseif command:lower() == 'food' then
