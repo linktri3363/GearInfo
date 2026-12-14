@@ -279,7 +279,8 @@ windower.register_event('addon command', function(command, ...)
 				manual_bard_duration_bonus = tonumber(args[1])
 				log('Set Brd song+ bonus to ' .. tostring(manual_bard_duration_bonus) .. '.')
 			elseif sub == 'add' and args[2] and tonumber(args[3]) then
-				settings.Bards[args[2]:lower()] = default_bard_settings
+				-- a copy: assigning the shared default made every saved bard one table
+				settings.Bards[args[2]:lower()] = table.copy(default_bard_settings, true)
 				settings.Bards[args[2]:lower()]['song_bonus']['all_songs'] = tonumber(args[3])
 				settings:save('all')
 				log('Added ' .. tostring(args[2]:lower()) .. ' as a known bard with +'.. tonumber(args[3]) .. ' to all songs.')
@@ -573,6 +574,32 @@ windower.register_event('addon command', function(command, ...)
 			list_gear_stats()
 		elseif command:lower() == 'jp' then
 			Magic.print_jp()
+		elseif command:lower() == 'songs' then
+			-- every song on you and what GearInfo counts from it
+			local any = false
+			for _, b in pairs(_ExtraData.player.buff_details or {}) do
+				if b.full_name and Bard_Songs then
+					for _, song in pairs(Bard_Songs) do
+						if song.en == b.full_name then
+							any = true
+							local parts = {}
+							if b.ma_haste then parts[#parts + 1] = ('haste %d/1024 (%.1f%%)'):format(b.ma_haste, b.ma_haste / 1024 * 100) end
+							for _, k in ipairs({'Accuracy', 'Attack', 'Ranged Accuracy', 'Ranged Attack', 'Evasion', 'DEF', 'Magic Evasion'}) do
+								if tonumber(b[k]) and b[k] ~= 0 then parts[#parts + 1] = k .. ' ' .. b[k] end
+							end
+							log(('%s from %s%s%s%s, song +%s: %s'):format(b.full_name, tostring(b.Caster or '?'),
+								b.guessed and ' (not seen cast: guessed)' or '', b.SV and ', Soul Voice' or '', b.Marcato and ', Marcato' or '',
+								tostring(b.All_songs or 0), #parts > 0 and table.concat(parts, ', ') or 'nothing'))
+							break
+						end
+					end
+				elseif b.id == 214 then
+					any = true
+					log('March with no song name: not counted')
+				end
+			end
+			if not any then log('No songs on you.') end
+			log(('Total magic haste from buffs: %d/1024'):format(Buffs_inform and Buffs_inform.ma_haste or 0))
 		elseif command:lower() == 'merits' then
 			Merits.print()
 		elseif command:lower() == 'food' then

@@ -34,6 +34,39 @@ function sync_buffs_with_client()
 	end
 end
 
+-- "Bard Bonus" tables stop at the most a song can be raised (+8 for marches,
+-- +4 for Honor March, filler zeros past that): a bard's song+ above the top
+-- uses the top value instead of reading a zero.
+function song_bonus_index(song, n)
+	local t = song and song["Bard Bonus"] or {}
+	n = math.max(0, math.floor(tonumber(n) or 0))
+	while n > 0 and (t[n] == nil or t[n] == 0) do n = n - 1 end
+	return n
+end
+
+-- A March GearInfo didn't see being cast (it was loaded or zoned after, or a
+-- packet was missed) has no song name, so it counted nothing. Count it as
+-- the march you don't already have: Victory March, then Honor March, then
+-- Advancing March, at the song bonus set with //gi brd (default +0). A
+-- real cast seen later replaces the guess.
+local function name_unknown_marches(details)
+	local have = {}
+	for _, b in pairs(details or {}) do
+		if b.id == 214 and b.full_name then have[b.full_name] = true end
+	end
+	for _, b in pairs(details or {}) do
+		if b.id == 214 and not b.full_name then
+			local guess = (not have['Victory March'] and 'Victory March')
+				or (not have['Honor March'] and 'Honor March') or 'Advancing March'
+			have[guess] = true
+			b.full_name = guess
+			b.Caster = b.Caster or 'unknown bard'
+			b.guessed = true
+			b.reported = true
+		end
+	end
+end
+
 function check_buffs()
 	
 	-- check party members for pet (luopan) and if they have a geo bubble cast recently as they dont appear instantly
@@ -67,6 +100,7 @@ function check_buffs()
 	-- against Windower's live list of your buffs, so a buff that's gone is
 	-- dropped and one that's missing is added even if a packet was missed.
 	sync_buffs_with_client()
+	name_unknown_marches(_ExtraData.player.buff_details)
 
 	-- where you stand relative to your target, for positional bonuses
 	local pos, pos_mob = Abilities.position()
@@ -421,9 +455,9 @@ function check_buffs()
 						end
 						bonus = {}
 						for i = 1, 4 do
-							if Song_table.effect[i] and Song_table["Bard Bonus"][All_songs][i] then
-								temp[Song_table.effect[i]] = Song_table["Bard Bonus"][All_songs][i] + (Song_table["Bard Bonus"][All_songs][i] * potency )
-								bonus[i] = Song_table.effect[i] .. ' '.. string.format("%+d", Song_table["Bard Bonus"][All_songs][i] + (Song_table["Bard Bonus"][All_songs][i] * potency ) )
+							if Song_table.effect[i] and Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)][i] then
+								temp[Song_table.effect[i]] = Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)][i] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)][i] * potency )
+								bonus[i] = Song_table.effect[i] .. ' '.. string.format("%+d", Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)][i] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)][i] * potency ) )
 							end
 						end
 						bonus = table.concat(bonus, ", ")
@@ -435,21 +469,21 @@ function check_buffs()
 							All_songs = settings.Bards[buff.Caster]['song_bonus']['all_songs']  + settings.Bards[buff.Caster]['song_bonus'][buff.name:lower()]
 							if settings.Bards[buff.Caster]['merits'][buff.name:lower()] then
 								if settings.Bards[buff.Caster]['jp'][buff.name:lower()] then
-									temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + settings.Bards[buff.Caster]['jp'][buff.name:lower()] + (Song_table["Bard Bonus"][All_songs] * potency )
+									temp[Song_table.effect[1]] = Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + settings.Bards[buff.Caster]['jp'][buff.name:lower()] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency )
 								else
-									temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + (Song_table["Bard Bonus"][All_songs] * potency )
+									temp[Song_table.effect[1]] = Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency )
 								end
 							else
-								temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + (Song_table["Bard Bonus"][All_songs] * potency )
+								temp[Song_table.effect[1]] = Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency )
 							end
 							if settings.Bards[buff.Caster]['merits'][buff.name:lower()] then
 								if settings.Bards[buff.Caster]['jp'][buff.name:lower()] then
-									bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + settings.Bards[buff.Caster]['jp'][buff.name:lower()] + (Song_table["Bard Bonus"][All_songs] * potency ))
+									bonus = string.format("%+d", Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + settings.Bards[buff.Caster]['jp'][buff.name:lower()] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency ))
 								else
-									bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + (Song_table["Bard Bonus"][All_songs] * potency ))
+									bonus = string.format("%+d", Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + settings.Bards[buff.Caster]['merits'][buff.name:lower()] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency ))
 								end
 							else
-								bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + (Song_table["Bard Bonus"][All_songs] * potency ))
+								bonus = string.format("%+d", Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency ))
 							end
 							potency = potency + (All_songs / 10)+ 1
 							temp['potency'] = potency
@@ -465,8 +499,8 @@ function check_buffs()
 								if me.main_job == 'BRD' and n:find('minuet') then own = own + Magic.jp_rank('minuet') end
 								if me.main_job == 'BRD' and n:find('minne') then own = own + Magic.jp_rank('minne') end
 							end
-							temp[Song_table.effect[1]] = Song_table["Bard Bonus"][All_songs] + own + (Song_table["Bard Bonus"][All_songs] * potency )
-							bonus = string.format("%+d", Song_table["Bard Bonus"][All_songs] + own + (Song_table["Bard Bonus"][All_songs] * potency ))
+							temp[Song_table.effect[1]] = Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + own + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency )
+							bonus = string.format("%+d", Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] + own + (Song_table["Bard Bonus"][song_bonus_index(Song_table, All_songs)] * potency ))
 							potency = potency + (All_songs / 10)+ 1
 							temp['potency'] = potency
 							temp['All_songs'] = All_songs
