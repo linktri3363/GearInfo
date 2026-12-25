@@ -7,7 +7,8 @@ looks the stats up here.
 Sources:
   * Odyssey gear: datamine by Chiaia, https://github.com/Chiaia/Odyssey-Augments
     (public domain). Pass the folder holding odyssey_gaol1human.lua ... 4.
-  * Limbus / Unity pieces: the hand-written tables in EXTRA below, from BG Wiki.
+  * Limbus / Unity accessories: the hand-written tables in EXTRA below, from BG Wiki.
+  * Limbus (119) armor and weapons: tools/limbus_rank_data.py, from BG Wiki.
 
 Usage: python3 tools/make_rank_augments.py <Odyssey-Augments folder>
 """
@@ -131,8 +132,11 @@ def lua_str(s):
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import limbus_rank_data
     items = parse_datamine(sys.argv[1])
     items.update(EXTRA)
+    items.update(limbus_rank_data.all_tables())
     dest = Path(__file__).resolve().parent.parent / 'res' / 'Rank_Augments.lua'
     dest.write_bytes(lua(items).encode('utf-8'))
     print('wrote %s (%d items)' % (dest, len(items)))
