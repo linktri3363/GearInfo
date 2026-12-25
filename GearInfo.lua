@@ -49,6 +49,7 @@ Food = require('food')
 Debuffs = require('debuffs')
 MEva = require('meva')
 Magic = require('magic')
+Export = require('Export')  -- Linktri: gear database export (//gi export)
 
 windower.register_event('load', function()
 	if windower.ffxi.get_player() then
@@ -168,6 +169,7 @@ function options_load()
 		get_player_skill_in_gear(worn)
 		Magic.refresh_base(worn)
 		initialize_packet_parsing()
+		Export.schedule('login', 30)  -- Linktri: gear database export once the bags have loaded
 	end
 	
 end
@@ -180,6 +182,8 @@ windower.register_event('addon command', function(command, ...)
         if command:lower() == 'parse' then
 			log('Parsing all inventories to file')
 			parse_inventory()
+		elseif command:lower() == 'export' then
+			Export.command(args)
 		elseif command:lower() == 'rank' then
 			--table.vprint(args)
 			if type(tonumber(args[1])) == 'number'  then

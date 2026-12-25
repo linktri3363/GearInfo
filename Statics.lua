@@ -112,6 +112,8 @@ defaults.jp = {}
 defaults.checkparam = {}
 defaults.rank_augments = 0
 defaults.parser_version = 0
+defaults.export_auto = true   -- Linktri: gear database export (Export.lua)
+defaults.export_folder = ''   -- '' = <Windower>/addons/GearSwap/data/gear_db/
 defaults.food = {}
 defaults.player.show_STP = false
 defaults.player.show_DW_Stuff = false

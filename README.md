@@ -252,6 +252,25 @@ gs c gearinfo <DW needed | false> <total haste> <is moving> <MA needed | false>
 
 ---
 
+## Gear database export
+
+GearInfo writes every piece of gear your character owns to one JSON file, so GearSwap sets can be checked and built by calculation.
+
+- **What's in it:** every bag the game loads (Inventory, Mog Safe and Safe 2, Storage, Locker, Satchel, Sack, Case, all 8 Wardrobes) plus every item on your storage slips. Each item lists its jobs, level, item level, slots, races, Rare/Ex and other flags, weapon type, damage and delay, the full description, its augments, augment path and rank, and which bag (or slip) it's in.
+- **Where it goes:** `<Windower>/addons/GearSwap/data/gear_db/<YourCharacter>.json`. That's inside the GearSwap folder, so you can push it with GitHub Desktop.
+- **When it updates:** automatically, about 30 seconds after you log in, 20 seconds after you zone, and a few seconds after your bags change. The file is only rewritten when something in it changed.
+- **Speed:** the work is spread over several frames so the game doesn't stutter. Nothing is sent to the server.
+
+| Command | Effect |
+|---|---|
+| `//gi export` | Exports now |
+| `//gi export auto [on\|off]` | Turns automatic export on or off (on by default) |
+| `//gi export path` | Shows where the file is written |
+
+To write the file somewhere else, set `export_folder` in your `data/<YourCharacter>_settings.xml`.
+
+---
+
 ## Other commands
 
 | Command | Effect |
