@@ -208,8 +208,9 @@ end
 local function owned_record(item, bag_name, slot_index)
 	local s = static_item(item.id)
 	if not s then return nil end
-	local rec = {}
-	for k, v in pairs(s) do rec[k] = v end
+	-- per-copy fields only; the static data is merged in when it's written
+	-- (copying it here kept a full description per owned item in memory)
+	local rec = {static = s}
 	rec.bag = bag_name
 	rec.bag_slot = slot_index
 	rec.count = item.count
@@ -243,7 +244,7 @@ function Export.folder()
 	return windower.windower_path .. 'addons/GearSwap/data/gear_db/'
 end
 
-local function read_file(path)
+local function read_file(path) -- (unused now)
 	local f = io.open(path, 'rb')
 	if not f then return nil end
 	local t = f:read('*a')
@@ -292,8 +293,7 @@ local function do_export(reason, verbose)
 				for _, item_id in ipairs(ids) do
 					local s = static_item(item_id)
 					if s then
-						local rec = {}
-						for k, v in pairs(s) do rec[k] = v end
+						local rec = {static = s}
 						rec.bag = slip_name
 						rec.slip = number
 						rec.count = 1
@@ -307,44 +307,100 @@ local function do_export(reason, verbose)
 	end
 
 	table.sort(items, function(a, b)
-		if a.name ~= b.name then return a.name < b.name end
+		if a.static.name ~= b.static.name then return a.static.name < b.static.name end
 		if a.bag ~= b.bag then return a.bag < b.bag end
 		return (a.bag_slot or 0) < (b.bag_slot or 0)
 	end)
 
-	local doc = {
+	-- Written straight to the file one item at a time: building the whole
+	-- JSON as one string (plus the old file and copies to compare) ran out of
+	-- memory with a full set of bags and slips. Same layout as before.
+	local folder = Export.folder()
+	local path = folder .. p.name .. '.json'
+	local tmp = path .. '.tmp'
+	if windower.create_dir then pcall(windower.create_dir, folder) end
+	local f = io.open(tmp, 'wb')
+	if not f then
+		windower.add_to_chat(123, 'GearInfo export: could not write ' .. tmp)
+		return
+	end
+	local head = {
+		bags = bags_seen,
 		character = p.name,
 		export_version = EXPORT_VERSION,
 		gearinfo_version = _addon.version,
-		main_job = p.main_job, main_job_level = p.main_job_level,
-		sub_job = p.sub_job, sub_job_level = p.sub_job_level,
-		bags = bags_seen,
 		item_count = #items,
+	}
+	local tail = {
+		main_job = p.main_job, main_job_level = p.main_job_level,
 		slip_item_count = slip_count,
 		slips_read = slips ~= nil,
-		items = items,
+		sub_job = p.sub_job, sub_job_level = p.sub_job_level,
 	}
-	local body = to_json(doc)
+	local function write_fields(t, last)
+		local keys = sorted_keys(t)
+		for n, k in ipairs(keys) do
+			f:write('  ', json_string(k), ': ', to_json(t[k], '  ', 1))
+			if n < #keys or not last then f:write(',') end
+			f:write('\n')
+		end
+	end
+	f:write('{\n  "exported_at": "', os.date('!%Y-%m-%dT%H:%M:%SZ'), '",\n')
+	write_fields(head, false)
+	if #items == 0 then
+		f:write('  "items": [],\n')
+	else
+		f:write('  "items": [\n')
+		for n, rec in ipairs(items) do
+			local merged = {}
+			for k, v in pairs(rec.static) do merged[k] = v end
+			for k, v in pairs(rec) do if k ~= 'static' then merged[k] = v end end
+			f:write('    ', to_json(merged, '    ', 2), n < #items and ',\n' or '\n')
+			if n % 100 == 0 then coroutine.yield() end
+		end
+		f:write('  ],\n')
+	end
+	write_fields(tail, true)
+	f:write('}')
+	f:close()
+	items = nil
+	collectgarbage()
 	coroutine.yield()
 
-	local folder = Export.folder()
-	local path = folder .. p.name .. '.json'
-	local old = read_file(path)
-	local stamped = body:gsub('^{\n', '{\n  "exported_at": "' .. os.date('!%Y-%m-%dT%H:%M:%SZ') .. '",\n', 1)
-	if old and strip_stamp(old) == body then
-		if verbose then windower.add_to_chat(207, 'GearInfo export: no changes (' .. #items .. ' items).') end
+	-- Same as the file already there, apart from the time stamp? Compare line
+	-- by line so neither file is held in memory whole.
+	local function same_file(a_path, b_path)
+		local a, b = io.open(a_path, 'rb'), io.open(b_path, 'rb')
+		if not (a and b) then
+			if a then a:close() end
+			if b then b:close() end
+			return false
+		end
+		local la, lb = a:lines(), b:lines()
+		local same = true
+		while true do
+			local x, y = la(), lb()
+			if x and x:find('^  "exported_at"') then x = la() end
+			if y and y:find('^  "exported_at"') then y = lb() end
+			if x ~= y then same = false break end
+			if x == nil then break end
+		end
+		a:close() b:close()
+		return same
+	end
+	if same_file(tmp, path) then
+		os.remove(tmp)
+		if verbose then windower.add_to_chat(207, 'GearInfo export: no changes (' .. head.item_count .. ' items).') end
 		return
 	end
-	if windower.create_dir then pcall(windower.create_dir, folder) end
-	local f = io.open(path, 'wb')
-	if not f then
-		windower.add_to_chat(123, 'GearInfo export: could not write ' .. path)
+	os.remove(path)
+	local ok, err = os.rename(tmp, path)
+	if not ok then
+		windower.add_to_chat(123, 'GearInfo export: could not replace ' .. path .. ' (' .. tostring(err) .. ')')
 		return
 	end
-	f:write(stamped)
-	f:close()
 	windower.add_to_chat(207, ('GearInfo export: %d items (%d on slips) written to %s%s'):format(
-		#items, slip_count, path, reason and (' [' .. reason .. ']') or ''))
+		head.item_count, slip_count, path, reason and (' [' .. reason .. ']') or ''))
 end
 
 function Export.run(reason, verbose)
