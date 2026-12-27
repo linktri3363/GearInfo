@@ -214,7 +214,7 @@ local function owned_record(item, bag_name, slot_index)
 	rec.bag = bag_name
 	rec.bag_slot = slot_index
 	rec.count = item.count
-	if item.status and item.status ~= 0 then rec.status = item.status end  -- 5 = equipped
+	-- (equipped/not isn't kept: it changes with every gear swap and would rewrite the file each time)
 	local ok, ext = pcall(Extdata.decode, item)
 	if ok and type(ext) == 'table' then
 		local c = clean_ext(ext)
