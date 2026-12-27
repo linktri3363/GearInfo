@@ -319,7 +319,7 @@ local function do_export(reason, verbose)
 	local path = folder .. p.name .. '.json'
 	local tmp = path .. '.tmp'
 	if windower.create_dir then pcall(windower.create_dir, folder) end
-	local f = io.open(tmp, 'wb')
+	local f = io.open(tmp, 'w')  -- text mode: Windows line endings (CRLF), as Git expects for this repo
 	if not f then
 		windower.add_to_chat(123, 'GearInfo export: could not write ' .. tmp)
 		return
