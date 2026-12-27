@@ -278,7 +278,7 @@ local function do_export(reason, verbose)
 					if rec then items[#items + 1] = rec end
 				end
 			end
-			coroutine.sleep(0)  -- spread the work over frames
+			coroutine.yield()  -- spread the work over frames (Export.run sleeps)
 		end
 	end
 
@@ -303,7 +303,7 @@ local function do_export(reason, verbose)
 				end
 			end
 		end
-		coroutine.sleep(0)
+		coroutine.yield()
 	end
 
 	table.sort(items, function(a, b)
@@ -325,7 +325,7 @@ local function do_export(reason, verbose)
 		items = items,
 	}
 	local body = to_json(doc)
-	coroutine.sleep(0)
+	coroutine.yield()
 
 	local folder = Export.folder()
 	local path = folder .. p.name .. '.json'
@@ -353,7 +353,17 @@ function Export.run(reason, verbose)
 		return
 	end
 	running = true
-	local ok, err = pcall(do_export, reason, verbose)
+	-- Lua 5.1 can't yield inside pcall, and do_export sleeps between bags.
+	-- Run it in its own coroutine instead: it yields between bags, and this
+	-- function (already in a scheduled coroutine) does the sleeping. An error
+	-- inside comes back from resume, so it's still caught.
+	local co = coroutine.create(function() do_export(reason, verbose) end)
+	local ok, err
+	while true do
+		ok, err = coroutine.resume(co)
+		if not ok or coroutine.status(co) == 'dead' then break end
+		coroutine.sleep(0)
+	end
 	running = false
 	if not ok then windower.add_to_chat(123, 'GearInfo export failed: ' .. tostring(err)) end
 	if pending_reason then
