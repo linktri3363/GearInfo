@@ -374,21 +374,32 @@ local function do_export(reason, verbose)
 		if not (a and b) then
 			if a then a:close() end
 			if b then b:close() end
-			return false
+			return false, nil
 		end
 		local la, lb = a:lines(), b:lines()
-		local same = true
+		local same, line = true, 0
 		while true do
 			local x, y = la(), lb()
+			line = line + 1
 			if x and x:find('^  "exported_at"') then x = la() end
 			if y and y:find('^  "exported_at"') then y = lb() end
-			if x ~= y then same = false break end
+			if x ~= y then
+				-- the same lines apart from line endings (a file Git converted)
+				if x and y and x:gsub('\r$', '') == y:gsub('\r$', '') then
+					same = 'endings'
+				else
+					same = false
+					break
+				end
+			end
 			if x == nil then break end
 		end
 		a:close() b:close()
-		return same
+		if same == 'endings' then return false, 'line endings only' end
+		return same, same == false and ('first change at line ' .. line) or nil
 	end
-	if same_file(tmp, path) then
+	local same, where = same_file(tmp, path)
+	if same then
 		os.remove(tmp)
 		if verbose then windower.add_to_chat(207, 'GearInfo export: no changes (' .. head.item_count .. ' items).') end
 		return
@@ -399,8 +410,9 @@ local function do_export(reason, verbose)
 		windower.add_to_chat(123, 'GearInfo export: could not replace ' .. path .. ' (' .. tostring(err) .. ')')
 		return
 	end
-	windower.add_to_chat(207, ('GearInfo export: %d items (%d on slips) written to %s%s'):format(
-		head.item_count, slip_count, path, reason and (' [' .. reason .. ']') or ''))
+	windower.add_to_chat(207, ('GearInfo export: %d items (%d on slips) written to %s%s%s'):format(
+		head.item_count, slip_count, path, reason and (' [' .. reason .. ']') or '',
+		where and (' (' .. where .. ')') or ''))
 end
 
 function Export.run(reason, verbose)
