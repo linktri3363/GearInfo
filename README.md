@@ -1,3 +1,7 @@
+> [!CAUTION]
+> # 🛑 DO NOT CONTACT ME IN GAME ABOUT THIRD-PARTY CONTENT OR ADD-ONS 🛑
+> **This means no tells, no party chat, no linkshell chat. Do not bring it up in game at all.**
+
 # GearInfo
 
 **Gear, haste and TP information for Windower 4, with GearSwap integration.**
@@ -291,6 +295,7 @@ To write the file somewhere else, set `export_folder` in your `data/<YourCharact
 | `//gi acc` | Shows every term of main-hand Accuracy and Attack: weapon skill (server value, base, gear), DEX, STR, gear, traits, buffs |
 | `//gi traits` | Shows Accuracy / Attack / Evasion / Defense from main job traits, support job traits, BLU set spells (each spell and its points) and job point gifts, then what each active buff adds and where you stand relative to your target |
 | `//gi gear` | Lists the Accuracy / Attack / Evasion / DEF, STR / DEX / VIT / AGI and Spell Interruption Rate Down GearInfo reads from each equipped piece, with the rank of rank-augmented gear and whether its rank stats are counted |
+| `//gi haste` · `//gi songs` | Lists every haste buff and song on you, what GearInfo counts from each, and whether magic haste is over its cap |
 | `//gi jp` | Lists the saved job point category ranks |
 | `//gi merits` | Lists the merits GearInfo counts for your current job |
 | `//gi food` · `//gi food <name>` · `//gi food clear` | Lists your food's effects, sets it (if you ate before GearInfo loaded), or clears it |
